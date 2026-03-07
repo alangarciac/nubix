@@ -4,6 +4,22 @@ const path = require('path');
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos
+const providerCache = new Map();
+
+function getCached(key) {
+  const entry = providerCache.get(key);
+  if (!entry || Date.now() > entry.expiresAt) return null;
+  return entry.value;
+}
+
+function setCached(key, value) {
+  providerCache.set(key, {
+    value,
+    expiresAt: Date.now() + CACHE_TTL_MS
+  });
+}
+
 app.use(express.static(__dirname));
 
 app.get('/api/windguru', async (req, res) => {
@@ -15,6 +31,13 @@ app.get('/api/windguru', async (req, res) => {
   if (!spotId) {
     res.status(400).send('Missing required query parameter: spotId');
     return;
+  }
+
+  const cacheKey = `windguru:${spotId}:${model}:${vars}:${tz}`;
+  const cached = getCached(cacheKey);
+  if (cached) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.send(cached);
   }
 
   const upstreamParams = new URLSearchParams({
@@ -38,6 +61,7 @@ app.get('/api/windguru', async (req, res) => {
     }
 
     const text = await upstreamRes.text();
+    setCached(cacheKey, text);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.send(text);
   } catch (error) {

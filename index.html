@@ -608,6 +608,17 @@
   let activeProvider = DEFAULT_PROVIDER;
   let lastLoadId = 0;
   const seriesVisibility = { max: true, min: true, humidity: false };
+  const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos
+  const forecastCache = new Map();
+
+  function getCachedForecast(key) {
+    const entry = forecastCache.get(key);
+    if (!entry || Date.now() > entry.expiresAt) return null;
+    return entry.value;
+  }
+  function setCachedForecast(key, value) {
+    forecastCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  }
 
   function $(id) { return document.getElementById(id); }
   function showError(msg) { const e = $('error'); e.textContent = msg; e.hidden = false; }
@@ -1374,7 +1385,12 @@
 
     try {
       setLegend();
-      const forecast = await fetchForecastByProvider(activeProvider, loc, selectedDays);
+      const cacheKey = `${activeProvider}:${loc.id}:${selectedDays}`;
+      let forecast = getCachedForecast(cacheKey);
+      if (!forecast) {
+        forecast = await fetchForecastByProvider(activeProvider, loc, selectedDays);
+        setCachedForecast(cacheKey, forecast);
+      }
       if (loadId !== lastLoadId) return;
       renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems, forecast.windSpeedSeries);
       renderPrecipDashboard(forecast.isoDates, forecast.precipSeries, forecast.snowSeries, forecast.precipProbSeries);
