@@ -1,10 +1,9 @@
 <p align="center"><img src="assets/1.png" alt="Nubix" width="320"></p>
 
-# Nubix
 
-Dashboard meteorologico en una sola pagina (`index.html`) con grafico de lineas, iconos por dia y multiples proveedores de datos.
+Nubix es un dashboard meteorologico super ligero.
 
-El proyecto esta pensado para uso local rapido, sin framework de frontend, y con un proxy minimo en Node/Express para consumir Windguru sin problemas de CORS.
+El proyecto esta pensado para uso local rapido, sin framework de frontend, y con un proxy minimo en Node/Express para consumir Windguru.
 
 ## Caracteristicas
 
