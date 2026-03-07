@@ -316,6 +316,25 @@
     .precip-bar.precip-bar-snow {
       background: linear-gradient(180deg, #e8eef4, #c9d4e0);
     }
+    .precip-bar-prob {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 1px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+    .precip-bar-prob.precip-bar-prob-snow {
+      color: #374151;
+      text-shadow: 0 0 1px rgba(255,255,255,0.5);
+    }
     .precip-value,
     .precip-day,
     .precip-type,
@@ -456,6 +475,13 @@
     }
     body.light-mode .precip-bar.precip-bar-snow {
       background: linear-gradient(180deg, #d1dae3, #b0bcc9);
+    }
+    body.light-mode .precip-bar-prob {
+      color: #334155;
+      text-shadow: 0 0 1px rgba(255,255,255,0.8);
+    }
+    body.light-mode .precip-bar-prob.precip-bar-prob-snow {
+      color: #1e293b;
     }
     body.light-mode .precip-bar-wrap,
     body.light-mode .wind-compass {
@@ -858,6 +884,7 @@
       weatherItems: [],
       precipSeries: normalized.map(item => item.precip),
       snowSeries: normalized.map(item => item.snow),
+      precipProbSeries: normalized.map(item => inferPrecipProbabilityFromMm(item.precip)),
       windSpeedSeries: normalized.map(item => item.windSpeed),
       windDirSeries: normalized.map(item => item.windDir)
     };
@@ -927,6 +954,7 @@
         weatherItems: [],
         precipSeries: filtered.slice(0, visibleDays).map(() => 0),
         snowSeries: filtered.slice(0, visibleDays).map(() => 0),
+        precipProbSeries: Array.from({ length: visibleDays }, () => null),
         windSpeedSeries: filtered.slice(0, visibleDays).map(() => null),
         windDirSeries: filtered.slice(0, visibleDays).map(() => null)
       };
@@ -941,6 +969,8 @@
     const codeSeries = (daily.weathercode || []).slice(startIndex, startIndex + selectedDays);
     const precipSeries = (daily.precipitation_sum || []).slice(startIndex, startIndex + selectedDays);
     const snowSeries = (daily.snowfall_sum || []).slice(startIndex, startIndex + selectedDays);
+    const precipProbRaw = daily.precipitation_probability_max || [];
+    const precipProbSeries = precipProbRaw.length ? precipProbRaw.slice(startIndex, startIndex + selectedDays) : [];
     const windSpeedRaw = daily.wind_speed_10m_max || daily.windspeed_10m_max || [];
     const windDirRaw = daily.wind_direction_10m_dominant || daily.winddirection_10m_dominant || [];
     const windSpeedSeries = windSpeedRaw.slice(startIndex, startIndex + selectedDays);
@@ -967,6 +997,9 @@
       weatherItems: [],
       precipSeries: precipSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : 0),
       snowSeries: snowSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : 0),
+      precipProbSeries: precipProbSeries.length
+        ? precipProbSeries.slice(0, visibleDays).map(v => (Number.isFinite(v) && v >= 0 && v <= 100) ? Math.round(v) : null)
+        : Array.from({ length: visibleDays }, () => null),
       windSpeedSeries: windSpeedSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : null),
       windDirSeries: windDirSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : null)
     };
@@ -1115,6 +1148,15 @@
     if (v === null || v === undefined || !Number.isFinite(v)) return '#94a3b8';
     return ctx.dataset?.seriesKey === 'max' ? temperatureColorMax(v) : temperatureColorMin(v);
   }
+  /** Infiere probabilidad (%) a partir de mm diarios; por debajo de 2 mm escala gradual (máx ~30%), luego moderada/intensa. */
+  function inferPrecipProbabilityFromMm(precipMm) {
+    const p = Number(precipMm);
+    if (!Number.isFinite(p) || p < 0) return 0;
+    if (p < 2) return Math.min(30, Math.round((p / 2) * 30));
+    if (p < 5) return Math.round(30 + ((p - 2) / 3) * 25);
+    if (p < 10) return Math.round(55 + ((p - 5) / 5) * 35);
+    return Math.min(100, Math.round(90 + (p - 10) * 1));
+  }
   function getPrecipTypeIcon(precip, snow) {
     const hasRain = Number(precip) > 0.1 && !(Number(snow) > Number(precip) * 0.45);
     const hasSnow = Number(snow) > 0.1;
@@ -1145,7 +1187,7 @@
       return `<div class="weather-day" title="${label}"><span class="emoji" aria-label="${label}" role="img">${icon}</span><span class="weather-desc" aria-live="polite">${compactLabel}</span><span class="date">${formatShortDay(date)}</span></div>`;
     }).join('');
   }
-  function renderPrecipDashboard(dates, precipSeries, snowSeries) {
+  function renderPrecipDashboard(dates, precipSeries, snowSeries, precipProbSeries) {
     const grid = $('precip-grid');
     if (!grid) return;
     if (!dates?.length) {
@@ -1155,20 +1197,27 @@
     }
     const safePrecip = (precipSeries || []).slice(0, dates.length).map(v => Number.isFinite(v) ? Math.max(0, v) : 0);
     const safeSnow = (snowSeries || []).slice(0, dates.length).map(v => Number.isFinite(v) ? Math.max(0, v) : 0);
+    const safeProb = (precipProbSeries || []).slice(0, dates.length).map(v => (v != null && Number.isFinite(v) && v >= 0 && v <= 100) ? Math.round(v) : null);
     const maxPrecip = Math.max(1, ...safePrecip);
     grid.hidden = false;
     grid.style.setProperty('--days', String(dates.length));
     grid.innerHTML = dates.map((iso, i) => {
       const precip = safePrecip[i] ?? 0;
       const snow = safeSnow[i] ?? 0;
-      const barHeight = Math.max(2, Math.round((precip / maxPrecip) * 100));
+      const prob = safeProb[i];
+      const hasPrecip = precip > 0;
+      const barHeight = hasPrecip ? Math.max(2, Math.round((precip / maxPrecip) * 100)) : 0;
       const icon = getPrecipTypeIcon(precip, snow);
       const isSnowOrMixed = icon.includes('❄️');
       const barClass = isSnowOrMixed ? 'precip-bar precip-bar-snow' : 'precip-bar';
+      const probClass = isSnowOrMixed ? 'precip-bar-prob precip-bar-prob-snow' : 'precip-bar-prob';
       const label = icon.includes('❄️') ? 'Nieve' : icon.includes('💧') ? 'Lluvia' : 'Sin precip.';
-      return `<div class="precip-item" title="${label}: ${precip.toFixed(1)} mm">
+      const barHtml = hasPrecip ? `<span class="${barClass}" style="height:${barHeight}%"></span>` : '';
+      const probHtml = prob != null ? `<span class="${probClass}" aria-label="Probabilidad ${prob}%">${prob}%</span>` : '';
+      return `<div class="precip-item" title="${label}: ${precip.toFixed(1)} mm${prob != null ? ` · ${prob}% prob.` : ''}">
         <div class="precip-bar-wrap">
-          <span class="${barClass}" style="height:${barHeight}%"></span>
+          ${barHtml}
+          ${probHtml}
         </div>
         <span class="precip-value">${precip.toFixed(1)} mm</span>
         <span class="precip-type" aria-label="${label}">${icon || '-'}</span>
@@ -1268,7 +1317,7 @@
       longitude: loc.lon,
       timezone: TZ
     });
-    params.set('daily', 'temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,weathercode,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_direction_10m_dominant');
+    params.set('daily', 'temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,weathercode,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant');
     params.set('forecast_days', String(selectedDays + 2));
     const res = await fetch('https://api.open-meteo.com/v1/forecast?' + params);
     if (!res.ok) throw new Error('No se pudieron cargar los datos');
@@ -1304,7 +1353,7 @@
       const forecast = await fetchForecastByProvider(activeProvider, loc, selectedDays);
       if (loadId !== lastLoadId) return;
       renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems, forecast.windSpeedSeries);
-      renderPrecipDashboard(forecast.isoDates, forecast.precipSeries, forecast.snowSeries);
+      renderPrecipDashboard(forecast.isoDates, forecast.precipSeries, forecast.snowSeries, forecast.precipProbSeries);
       renderWindDashboard(forecast.isoDates, forecast.windSpeedSeries, forecast.windDirSeries);
       renderChart(forecast.labels, [
         {
@@ -1342,7 +1391,7 @@
     } catch (e) {
       if (loadId !== lastLoadId) return;
       showError(e.message || 'Error al cargar');
-      renderPrecipDashboard([], [], []);
+      renderPrecipDashboard([], [], [], []);
       renderWindDashboard([], [], []);
       destroyChartIfExists();
     } finally {
@@ -1459,6 +1508,8 @@
     id: 'pointValueLabels',
     afterDatasetsDraw(chart) {
       const ctx = chart.ctx;
+      const maxTempIndex = chart.options.maxTempIndex ?? -1;
+      const minTempIndex = chart.options.minTempIndex ?? -1;
       ctx.save();
       chart.data.datasets.forEach((dataset, datasetIndex) => {
         const cfg = dataset.dataLabels;
@@ -1466,13 +1517,17 @@
         const meta = chart.getDatasetMeta(datasetIndex);
         if (!meta || meta.hidden) return;
         const isTempSeries = dataset.seriesKey === 'max' || dataset.seriesKey === 'min';
-        ctx.font = '12px system-ui, -apple-system, sans-serif';
+        const isBold = (i) =>
+          (dataset.seriesKey === 'max' && i === maxTempIndex) || (dataset.seriesKey === 'min' && i === minTempIndex);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         meta.data.forEach((point, i) => {
           if (!point) return;
           const rawValue = dataset.data?.[i];
           if (rawValue === null || rawValue === undefined || Number.isNaN(rawValue)) return;
+          ctx.font = isTempSeries && isBold(i)
+            ? 'bold 12px system-ui, -apple-system, sans-serif'
+            : '12px system-ui, -apple-system, sans-serif';
           ctx.fillStyle = isTempSeries
             ? (dataset.seriesKey === 'max' ? temperatureColorMax(rawValue) : temperatureColorMin(rawValue))
             : (dataset.borderColor || '#e0e0e0');
@@ -1552,12 +1607,19 @@
           body: '#e2e8f0'
         };
 
+    const maxData = datasets.find(d => d.seriesKey === 'max')?.data || [];
+    const minData = datasets.find(d => d.seriesKey === 'min')?.data || [];
+    const maxTempIndex = maxData.length ? maxData.reduce((best, v, i) => (Number.isFinite(v) && (best === -1 || v > maxData[best]) ? i : best), -1) : -1;
+    const minTempIndex = minData.length ? minData.reduce((best, v, i) => (Number.isFinite(v) && (best === -1 || v < minData[best]) ? i : best), -1) : -1;
+
     chart = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
         datasets: datasets.map(d => {
           const isTempLine = d.seriesKey === 'max' || d.seriesKey === 'min';
+          const isBoldPoint = (idx) =>
+            (d.seriesKey === 'max' && idx === maxTempIndex) || (d.seriesKey === 'min' && idx === minTempIndex);
           return {
             label: d.label,
             seriesKey: d.seriesKey,
@@ -1567,7 +1629,7 @@
             pointBackgroundColor: typeof d.color === 'function' ? d.color : d.color,
             pointBorderColor: typeof d.color === 'function' ? d.color : d.color,
             borderWidth: isTempLine ? 0 : 2,
-            pointRadius: 2,
+            pointRadius: isTempLine ? (ctx) => (isBoldPoint(ctx.dataIndex) ? 5 : 2) : 2,
             pointHoverRadius: 5,
             tension: 0.3,
             yAxisID: d.yAxisID || 'y',
@@ -1577,6 +1639,8 @@
         })
       },
       options: {
+        maxTempIndex,
+        minTempIndex,
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
