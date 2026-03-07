@@ -1,4 +1,4 @@
-# Proyeccion del Clima
+# Nubix
 
 Dashboard meteorologico en una sola pagina (`index.html`) con grafico de lineas, iconos por dia y multiples proveedores de datos.
 
@@ -130,5 +130,3 @@ PORT=8080 npm start
 - Dockerfile para ejecucion estandarizada.
 
 ---
-
-Si queres, puedo agregar tambien una seccion de "Guia de despliegue" (Render/Railway/Fly) para publicar esta app fuera de local.
