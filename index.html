@@ -490,6 +490,22 @@
       background: rgba(15,23,42,0.03);
       border-color: rgba(15,23,42,0.12);
     }
+    .site-footer {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 20px;
+      padding: 14px 16px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.5;
+    }
+    .site-footer p {
+      margin: 0;
+    }
+    body.light-mode .site-footer {
+      color: #64748b;
+    }
     @media (max-height: 860px) {
       body { padding: 10px; }
       .site-logo { height: 50px; margin-bottom: 10px; }
@@ -568,8 +584,14 @@
     <div id="error" class="error" hidden></div>
   </div>
 
+  <footer class="site-footer" role="contentinfo">
+    <p>Clima para Argentina · © <span id="footer-year"></span> Nubix productions · Sin cookies · Responsable: Nubix productions</p>
+  </footer>
+
   <script>
 (function () {
+  var footerYear = document.getElementById('footer-year');
+  if (footerYear) footerYear.textContent = new Date().getFullYear();
   const LOCATIONS = [
     { id: 'la-plata', name: 'La Plata', lat: -34.9214, lon: -57.9544 },
     { id: 'bariloche', name: 'Bariloche', lat: -41.1335, lon: -71.3103 },

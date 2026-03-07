@@ -49,6 +49,16 @@ app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Servidor iniciado en http://localhost:${PORT}`);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\nEl puerto ${PORT} ya está en uso.`);
+    console.error('Cierra el otro proceso o usa: kill $(lsof -t -i:' + PORT + ')\n');
+  } else {
+    console.error('Error del servidor:', err.message);
+  }
+  process.exit(1);
 });
