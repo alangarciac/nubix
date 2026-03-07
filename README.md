@@ -1,13 +1,13 @@
 <p align="left"><img src="assets/1.png" alt="Nubix" width="320"></p>
 
-# Nubix
+#
 
 Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pensado para uso local, sin frameworks en el frontend y con un proxy mínimo en Node/Express para consumir Windguru.
 
 ## Características
 
 - **Gráfico de temperaturas**
-  - Temperatura máxima y mínima con líneas en gradiente de color (máx: amarillo → naranja → rojo; mín: celeste/azul).
+  - Temperatura máxima y mínima con líneas en gradiente de color 
   - Humedad relativa (opcional, oculta por defecto).
   - Puntos y etiquetas en negrita para el valor más alto y más bajo del período.
 - **Rango configurable:** 7 o 14 días.
@@ -111,3 +111,6 @@ PORT=8080 npm start
 | No carga Windguru | Comprueba que el servidor esté en marcha (`npm start`) y prueba `http://localhost:3000/api/windguru?spotId=58361`. |
 | Puerto en uso | Define otra `PORT` antes de ejecutar `npm start`. |
 | No se ven los cambios | Haz un recarga forzada en el navegador (Cmd+Shift+R / Ctrl+F5). |
+
+
+<p align="center"><img src="assets/2.png" alt="Nubix" width="320"></p>
