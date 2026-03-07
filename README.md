@@ -1,126 +1,113 @@
 <p align="left"><img src="assets/1.png" alt="Nubix" width="320"></p>
 
+# Nubix
 
-Nubix es un dashboard meteorologico super ligero.
+Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pensado para uso local, sin frameworks en el frontend y con un proxy mínimo en Node/Express para consumir Windguru.
 
-El proyecto esta pensado para uso local rapido, sin framework de frontend, y con un proxy minimo en Node/Express para consumir Windguru.
+## Características
 
-## Caracteristicas
-
-- Grafico diario con:
-  - temperatura maxima
-  - temperatura minima
-  - humedad relativa
-- Rango configurable: 7 o 14 dias.
-- Fila superior con icono + descripcion + fecha por dia.
-- Etiquetas de valor sobre puntos para temperaturas max/min.
-- Modo oscuro / claro con switch.
-- Leyenda interactiva para mostrar/ocultar series (por defecto humedad deshabilitada).
-- Inicio del eje temporal desde fecha actual.
-- Selector de proveedor:
-  - Windguru (default)
-  - Open-Meteo
-- Loading overlay moderno durante recarga de datos.
+- **Gráfico de temperaturas**
+  - Temperatura máxima y mínima con líneas en gradiente de color (máx: amarillo → naranja → rojo; mín: celeste/azul).
+  - Humedad relativa (opcional, oculta por defecto).
+  - Puntos y etiquetas en negrita para el valor más alto y más bajo del período.
+- **Rango configurable:** 7 o 14 días.
+- **Fila superior:** icono de tiempo, descripción y fecha por día.
+- **Precipitación**
+  - Barras por día con mm y probabilidad (%) dentro del área de la barra.
+  - Colores según tipo: lluvia (celeste/azul), nieve (blanco/gris). Probabilidad inferida para Windguru a partir de los mm.
+- **Viento:** velocidad y dirección por día (rosa de vientos).
+- **Modo oscuro / claro** con interruptor y persistencia.
+- **Leyenda interactiva** para mostrar u ocultar series del gráfico.
+- **Proveedores:** Windguru (por defecto) u Open-Meteo.
 
 ## Stack
 
-- Frontend:
-  - HTML + CSS + JavaScript vanilla
-  - [Chart.js](https://www.chartjs.org/) via CDN
-- Backend local:
-  - Node.js
-  - Express
+- **Frontend:** HTML, CSS y JavaScript vanilla; [Chart.js](https://www.chartjs.org/) vía CDN.
+- **Backend local:** Node.js y Express (proxy para Windguru).
 
 ## Requisitos
 
 - Node.js 18+ (recomendado 20+)
 - npm
 
-## Instalacion
+## Instalación
 
-En la raiz del proyecto:
+En la raíz del proyecto:
 
 ```bash
 npm install
 ```
 
-## Ejecucion
+## Ejecución
 
 ```bash
 npm start
 ```
 
-Servidor por defecto: `http://localhost:3000`
+Servidor por defecto: `http://localhost:3000`. Abre esa URL en el navegador para usar la aplicación.
 
-Abrir esa URL en navegador para usar la app.
+## Proxy de Windguru
 
-## Como funciona el proxy de Windguru
-
-El frontend consulta el endpoint local:
+El frontend llama al endpoint local:
 
 - `GET /api/windguru?spotId=...&model=...&vars=...&tz=...`
 
-El servidor (`server.js`) reenvia esa solicitud a:
+El servidor (`server.js`) reenvía la petición a:
 
 - `https://micro.windguru.cz/`
 
-Esto evita el bloqueo de CORS del navegador al consumir Windguru directo desde cliente.
+Así se evita el bloqueo por CORS al usar Windguru directamente desde el cliente.
 
-### Parametros del proxy
+### Parámetros del proxy
 
-- `spotId` (requerido): ID del spot de Windguru.
-- `model` (opcional, default `gfs`): modelo meteorologico.
-- `vars` (opcional): variables solicitadas.
-- `tz` (opcional, default `-3`): zona horaria para salida.
+| Parámetro | Requerido | Descripción |
+|----------|-----------|-------------|
+| `spotId` | Sí | ID del spot en Windguru. |
+| `model`  | No (default: `gfs`) | Modelo meteorológico. |
+| `vars`   | No | Variables solicitadas. |
+| `tz`     | No (default: `-3`) | Zona horaria de la respuesta. |
 
-## Mapeo de spots Windguru
+## Mapeo de spots (Windguru)
 
-Actualmente el proyecto usa:
-
-- La Plata: `58361`
-- Ingeniero Jacobacci: `207927`
-- Bariloche: `64141`
+| Ubicación              | Spot ID  |
+|------------------------|----------|
+| La Plata               | `58361`  |
+| Ingeniero Jacobacci    | `207927` |
+| Bariloche              | `64141`  |
 
 ## Estructura del proyecto
 
-```text
+```
 .
-├── assets/           # Logo e imagenes (1.png modo oscuro, 4.png modo claro)
-├── index.html        # UI, grafico, parsing y logica de proveedores
-├── server.js         # servidor Express + proxy /api/windguru
-├── package.json      # scripts y dependencias
+├── assets/           # Logo e imágenes
+├── index.html        # UI, gráfico, lógica y parsing de proveedores
+├── server.js         # Servidor Express y proxy /api/windguru
+├── package.json      # Scripts y dependencias
 ├── package-lock.json
 └── .gitignore
 ```
 
-## Scripts disponibles
+## Scripts
 
-- `npm start`: inicia el servidor en `PORT` o `3000`.
+- **`npm start`** — Inicia el servidor en el puerto indicado por `PORT` o, si no está definido, en `3000`.
 
-## Configuracion de puerto
+## Configuración de puerto
 
-Se puede cambiar con variable de entorno:
+Puedes cambiar el puerto con la variable de entorno `PORT`:
 
 ```bash
 PORT=8080 npm start
 ```
 
-## Notas de proveedores
+## Proveedores
 
-- **Windguru**:
-  - es la fuente por defecto.
-  - se consume via proxy local.
-- **Open-Meteo**:
-  - se consume directo desde frontend.
-  - no requiere API key en este proyecto.
+- **Windguru** (por defecto): se usa a través del proxy local. Probabilidad de precipitación inferida a partir de los mm.
+- **Open-Meteo**: se llama directamente desde el frontend; no requiere API key. Incluye probabilidad de precipitación oficial.
 
-## Troubleshooting
+## Resolución de problemas
 
-- **No carga Windguru**
-  - Verificar que el servidor local este corriendo (`npm start`).
-  - Probar `http://localhost:3000/api/windguru?spotId=58361`.
-- **Puerto en uso**
-  - Cambiar `PORT` antes de iniciar.
-- **No aparecen cambios**
-  - Hard reload del navegador (`Cmd+Shift+R` / `Ctrl+F5`).
-
+| Problema | Solución |
+|----------|----------|
+| No carga Windguru | Comprueba que el servidor esté en marcha (`npm start`) y prueba `http://localhost:3000/api/windguru?spotId=58361`. |
+| Puerto en uso | Define otra `PORT` antes de ejecutar `npm start`. |
+| No se ven los cambios | Haz un recarga forzada en el navegador (Cmd+Shift+R / Ctrl+F5). |
