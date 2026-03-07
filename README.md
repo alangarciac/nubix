@@ -1,18 +1,12 @@
+<p align="center">
+  <img src="assets/1.png" alt="Nubix" width="320">
+</p>
+
 # Nubix
 
 Dashboard meteorologico en una sola pagina (`index.html`) con grafico de lineas, iconos por dia y multiples proveedores de datos.
 
 El proyecto esta pensado para uso local rapido, sin framework de frontend, y con un proxy minimo en Node/Express para consumir Windguru sin problemas de CORS.
-
-## Logo
-
-El sitio utiliza el logo de Nubix en la cabecera. Hay variantes para modo oscuro y modo claro:
-
-| Modo oscuro | Modo claro |
-|-------------|------------|
-| ![Logo Nubix (modo oscuro)](assets/1.png) | ![Logo Nubix (modo claro)](assets/4.png) |
-
-Las imagenes del logo se encuentran en la carpeta `assets/` (logo principal modo oscuro: `1.png`, modo claro: `4.png`).
 
 ## Caracteristicas
 
@@ -133,11 +127,3 @@ PORT=8080 npm start
 - **No aparecen cambios**
   - Hard reload del navegador (`Cmd+Shift+R` / `Ctrl+F5`).
 
-## Ideas de mejora
-
-- Endpoint de healthcheck (`/health`).
-- Cache en memoria para respuestas del proxy.
-- Tests unitarios para parser de Windguru.
-- Dockerfile para ejecucion estandarizada.
-
----
