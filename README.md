@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/1.png" alt="Nubix" width="320"></p>
+<p align="left"><img src="assets/1.png" alt="Nubix" width="320"></p>
 
 
 Nubix es un dashboard meteorologico super ligero.
