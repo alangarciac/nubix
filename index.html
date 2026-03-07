@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nubix</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" sizes="32x32">
+  <link rel="icon" type="image/png" href="assets/favicon-16.png" sizes="16x16">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1245,7 +1247,7 @@
       const speedText = Number.isFinite(speed) ? `${speed.toFixed(1)} km/h` : '--';
       const speedColor = getWindSpeedColor(speed);
       return `<div class="wind-item" title="Viento ${speedText} ${dirLabel}">
-        <span class="wind-compass" style="transform: rotate(${rotation}deg)" aria-hidden="true">↑</span>
+        <span class="wind-compass" style="transform: rotate(${rotation}deg); color: ${speedColor}" aria-hidden="true">↑</span>
         <span class="wind-speed" style="color:${speedColor}">${speedText}</span>
         <span class="wind-dir">${dirLabel}</span>
         <span class="wind-day">${formatShortDay(iso)}</span>
