@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/1.png" alt="Nubix" width="320">
-</p>
+<p align="center"><img src="assets/1.png" alt="Nubix" width="320"></p>
 
 # Nubix
 
