@@ -12,25 +12,35 @@
       background: #121212;
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 15px;
-      padding: 16px;
+      padding: 0 16px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       color: #e0e0e0;
       overflow-x: hidden;
     }
-    h1 {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 30px;
-      font-weight: 600;
-      text-align: center;
-      color: #e0e0e0;
-      margin-bottom: 14px;
+    .logo-wrap {
+      width: 100%;
+      max-width: 900px;
+      margin-top: -70px;
+      margin-bottom: 0;
+      text-align: left;
+      line-height: 0;
+      min-height: 0;
+    }
+    .site-logo {
+      display: block;
+      height: 295px;
+      width: auto;
+      margin-bottom: 10px;
+      object-fit: contain;
+      vertical-align: bottom;
     }
     .container {
       width: 100%;
       max-width: 900px;
+      margin-top: -6px;
       background: #1e1e1e;
       border-radius: 12px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.3);
@@ -300,15 +310,8 @@
       background: linear-gradient(180deg, #42a5f5, #1e88e5);
       transition: height 260ms ease, opacity 260ms ease;
     }
-    .precip-bar-icon {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2;
-      font-size: 12px;
-      line-height: 1;
-      pointer-events: none;
+    .precip-bar.precip-bar-snow {
+      background: linear-gradient(180deg, #e8eef4, #c9d4e0);
     }
     .precip-value,
     .precip-day,
@@ -323,19 +326,19 @@
       text-overflow: ellipsis;
     }
     .precip-value {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       color: #cbd5e1;
       margin-top: 4px;
     }
     .precip-day,
     .wind-day {
-      font-size: 9px;
+      font-size: 10px;
       color: #94a3b8;
       margin-top: 2px;
     }
     .precip-type {
-      font-size: 12px;
+      font-size: 13px;
       line-height: 1;
       text-align: center;
       margin-top: 1px;
@@ -370,12 +373,12 @@
       to { opacity: 1; }
     }
     .wind-speed {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       color: #cbd5e1;
     }
     .wind-dir {
-      font-size: 9px;
+      font-size: 10px;
       color: #94a3b8;
     }
     .error {
@@ -392,7 +395,7 @@
       background: #f3f4f6;
       color: #1f2937;
     }
-    body.light-mode h1 { color: #1f2937; }
+    body.light-mode .site-logo { filter: none; }
     body.light-mode .container {
       background: #ffffff;
       box-shadow: 0 2px 12px rgba(0,0,0,0.12);
@@ -448,6 +451,9 @@
     body.light-mode .wind-dir {
       color: #64748b;
     }
+    body.light-mode .precip-bar.precip-bar-snow {
+      background: linear-gradient(180deg, #d1dae3, #b0bcc9);
+    }
     body.light-mode .precip-bar-wrap,
     body.light-mode .wind-compass {
       background: rgba(15,23,42,0.03);
@@ -455,7 +461,7 @@
     }
     @media (max-height: 860px) {
       body { padding: 10px; }
-      h1 { font-size: 24px; margin-bottom: 10px; }
+      .site-logo { height: 165px; margin-bottom: 10px; }
       .container { padding: 14px; }
       .toolbar { margin-bottom: 10px; }
       #chart-container { height: 180px; }
@@ -465,15 +471,17 @@
   </style>
 </head>
 <body>
-  <h1>Nubix</h1>
+  <div class="logo-wrap">
+    <img id="site-logo" src="assets/1.png" alt="Nubix" class="site-logo">
+  </div>
   <div class="container">
     <div class="toolbar">
       <label for="location">Ubicación</label>
       <select id="location"></select>
       <label for="mode">Rango</label>
       <select id="mode">
-        <option value="14" selected>Por días (14 días)</option>
-        <option value="7">Por días (7 días)</option>
+        <option value="14" selected>14 días</option>
+        <option value="7">7 días</option>
       </select>
       <label for="provider">Proveedor</label>
       <select id="provider">
@@ -635,6 +643,8 @@
     const toggle = $('theme-toggle');
     if (toggle) toggle.checked = isLight;
     localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    const logo = document.getElementById('site-logo');
+    if (logo) logo.src = isLight ? 'assets/4.png' : 'assets/1.png';
   }
   function getIsoDateInTimeZone(date, timeZone) {
     return new Intl.DateTimeFormat('en-CA', {
@@ -994,11 +1004,55 @@
   function formatShortDay(iso) {
     return formatProjectedDayLabel(iso);
   }
+  function compactWeatherLabel(label) {
+    const text = String(label || '').trim();
+    if (!text) return '';
+    const exact = {
+      'Parcialmente nublado': 'Parc. Nublado',
+      'Tormenta con granizo intensa': 'Torm. granizo',
+      'Tormenta con granizo': 'Torm. granizo',
+      'Lluvia helada intensa': 'Lluvia helada'
+    };
+    if (exact[text]) return exact[text];
+    if (text.length <= 16) return text;
+    return text
+      .replace(/^Parcialmente\s+/i, 'Parc. ')
+      .replace(/^Mayormente\s+/i, 'May. ')
+      .replace(/\s+intensa$/i, ' int.')
+      .replace(/\s+ligera$/i, ' lig.');
+  }
   function toCompassLabel(deg) {
     if (!Number.isFinite(deg)) return '--';
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
     const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
     return dirs[idx];
+  }
+  function getWindSpeedColor(speedKmh) {
+    if (!Number.isFinite(speedKmh)) return '#cbd5e1';
+    const clamped = Math.max(0, Math.min(100, speedKmh));
+    const stops = [
+      { at: 0, rgb: [236, 254, 255] },   // celeste casi blanco
+      { at: 30, rgb: [125, 211, 252] },  // azul/celeste claro hasta 30 km/h
+      { at: 50, rgb: [253, 224, 71] },   // amarillo
+      { at: 55, rgb: [249, 115, 22] },   // naranja
+      { at: 80, rgb: [190, 18, 60] }     // rojo bordó
+    ];
+    const effectiveAt = clamped >= 80 ? 80 : clamped;
+    let start = stops[0];
+    let end = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (effectiveAt >= stops[i].at && effectiveAt <= stops[i + 1].at) {
+        start = stops[i];
+        end = stops[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(1, end.at - start.at);
+    const t = (effectiveAt - start.at) / span;
+    const r = Math.round(start.rgb[0] + (end.rgb[0] - start.rgb[0]) * t);
+    const g = Math.round(start.rgb[1] + (end.rgb[1] - start.rgb[1]) * t);
+    const b = Math.round(start.rgb[2] + (end.rgb[2] - start.rgb[2]) * t);
+    return `rgb(${r}, ${g}, ${b})`;
   }
   function getPrecipTypeIcon(precip, snow) {
     const hasRain = Number(precip) > 0.1 && !(Number(snow) > Number(precip) * 0.45);
@@ -1008,16 +1062,26 @@
     if (hasRain) return '💧';
     return '';
   }
-  function renderWeatherRow(dates, codes, weatherItems) {
+  const WIND_EMOJI = '💨';
+  const WIND_STRONG_LABEL = 'Viento fuerte';
+  const WIND_LABEL = 'Viento';
+  function renderWeatherRow(dates, codes, weatherItems, windSpeedSeries) {
     const row = $('weather-row');
     if (!dates?.length || (!codes?.length && !weatherItems?.length)) { row.innerHTML = ''; row.hidden = true; row.removeAttribute('style'); return; }
     row.hidden = false;
     row.style.setProperty('--days', String(dates.length));
     row.classList.toggle('many-days', dates.length >= 12);
+    const windSpeeds = windSpeedSeries || [];
     row.innerHTML = dates.map((date, i) => {
+      const windKmh = Number(windSpeeds[i]);
+      const windStrong = Number.isFinite(windKmh) && windKmh > 40;
+      const windModerate = Number.isFinite(windKmh) && windKmh > 34 && windKmh <= 40;
+      const useWindIcon = windStrong || windModerate;
       const info = weatherItems?.[i] || getWeatherInfo(codes[i] ?? 0);
-      const label = info.label;
-      return `<div class="weather-day" title="${label}"><span class="emoji" aria-label="${label}" role="img">${info.icon}</span><span class="weather-desc" aria-live="polite">${label}</span><span class="date">${formatShortDay(date)}</span></div>`;
+      const label = windStrong ? WIND_STRONG_LABEL : windModerate ? WIND_LABEL : info.label;
+      const compactLabel = windStrong ? 'Viento fuerte' : windModerate ? WIND_LABEL : compactWeatherLabel(info.label);
+      const icon = useWindIcon ? WIND_EMOJI : info.icon;
+      return `<div class="weather-day" title="${label}"><span class="emoji" aria-label="${label}" role="img">${icon}</span><span class="weather-desc" aria-live="polite">${compactLabel}</span><span class="date">${formatShortDay(date)}</span></div>`;
     }).join('');
   }
   function renderPrecipDashboard(dates, precipSeries, snowSeries) {
@@ -1038,14 +1102,15 @@
       const snow = safeSnow[i] ?? 0;
       const barHeight = Math.max(2, Math.round((precip / maxPrecip) * 100));
       const icon = getPrecipTypeIcon(precip, snow);
+      const isSnowOrMixed = icon.includes('❄️');
+      const barClass = isSnowOrMixed ? 'precip-bar precip-bar-snow' : 'precip-bar';
       const label = icon.includes('❄️') ? 'Nieve' : icon.includes('💧') ? 'Lluvia' : 'Sin precip.';
       return `<div class="precip-item" title="${label}: ${precip.toFixed(1)} mm">
         <div class="precip-bar-wrap">
-          <span class="precip-bar" style="height:${barHeight}%"></span>
-          <span class="precip-bar-icon" aria-hidden="true">${icon}</span>
+          <span class="${barClass}" style="height:${barHeight}%"></span>
         </div>
         <span class="precip-value">${precip.toFixed(1)} mm</span>
-        <span class="precip-type">${label}</span>
+        <span class="precip-type" aria-label="${label}">${icon || '-'}</span>
         <span class="precip-day">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
@@ -1068,10 +1133,11 @@
       const dirLabel = toCompassLabel(dir);
       const rotation = Number.isFinite(dir) ? dir : 0;
       const speedText = Number.isFinite(speed) ? `${speed.toFixed(1)} km/h` : '--';
+      const speedColor = getWindSpeedColor(speed);
       return `<div class="wind-item" title="Viento ${speedText} ${dirLabel}">
         <span class="wind-compass" style="transform: rotate(${rotation}deg)" aria-hidden="true">↑</span>
-        <span class="wind-speed">${speedText}</span>
-        <span class="wind-dir">${dirLabel}${Number.isFinite(dir) ? ` ${Math.round(dir)}°` : ''}</span>
+        <span class="wind-speed" style="color:${speedColor}">${speedText}</span>
+        <span class="wind-dir">${dirLabel}</span>
         <span class="wind-day">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
@@ -1176,7 +1242,7 @@
       setLegend();
       const forecast = await fetchForecastByProvider(activeProvider, loc, selectedDays);
       if (loadId !== lastLoadId) return;
-      renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems);
+      renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems, forecast.windSpeedSeries);
       renderPrecipDashboard(forecast.isoDates, forecast.precipSeries, forecast.snowSeries);
       renderWindDashboard(forecast.isoDates, forecast.windSpeedSeries, forecast.windDirSeries);
       renderChart(forecast.labels, [
@@ -1376,6 +1442,19 @@
 
     const hasWeatherIcons = weatherIconsData?.dates?.length && weatherIconsData?.codes?.length;
     const layout = hasWeatherIcons ? { padding: { top: 52, left: 0, right: 0, bottom: 0 } } : undefined;
+    const tooltipPalette = isLightMode()
+      ? {
+          bg: 'rgba(255,255,255,0.96)',
+          border: 'rgba(15,23,42,0.12)',
+          title: '#0f172a',
+          body: '#1f2937'
+        }
+      : {
+          bg: 'rgba(10,12,18,0.94)',
+          border: 'rgba(255,255,255,0.12)',
+          title: '#f8fafc',
+          body: '#e2e8f0'
+        };
 
     chart = new Chart(canvas, {
       type: 'line',
@@ -1402,7 +1481,36 @@
         animation: false,
         layout,
         interaction: { mode: 'index', intersect: false, axis: 'x' },
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: true,
+            displayColors: true,
+            usePointStyle: true,
+            backgroundColor: tooltipPalette.bg,
+            borderColor: tooltipPalette.border,
+            borderWidth: 1,
+            titleColor: tooltipPalette.title,
+            bodyColor: tooltipPalette.body,
+            titleFont: { size: 13, weight: '700' },
+            bodyFont: { size: 11, weight: '600' },
+            cornerRadius: 12,
+            padding: 12,
+            boxPadding: 5,
+            caretPadding: 8,
+            callbacks: {
+              label(context) {
+                const label = context.dataset?.label || '';
+                const value = context.parsed?.y;
+                if (!Number.isFinite(value)) return label;
+                const formatted = context.dataset?.yAxisID === 'y1'
+                  ? `${value.toFixed(1)}%`
+                  : `${value.toFixed(1)}°`;
+                return `${label}: ${formatted}`;
+              }
+            }
+          }
+        },
         scales,
         weatherIconsData: hasWeatherIcons ? weatherIconsData : undefined
       },
