@@ -72,7 +72,7 @@ Así se evita el bloqueo por CORS al usar Windguru directamente desde el cliente
 | Ubicación              | Spot ID  |
 |------------------------|----------|
 | La Plata               | `58361`  |
-| Ingeniero Jacobacci    | `207927` |
+| Ingeniero Jacobacci    | `209865` |
 | Bariloche              | `64141`  |
 
 ## Estructura del proyecto
