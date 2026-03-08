@@ -361,6 +361,14 @@
       color: #94a3b8;
       margin-top: 2px;
     }
+    .precip-day.date,
+    .wind-day.date,
+    .wind-dir.date {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #9ca3af;
+    }
     .precip-type {
       font-size: 13px;
       line-height: 1;
@@ -475,6 +483,11 @@
     body.light-mode .wind-dir {
       color: #64748b;
     }
+    body.light-mode .precip-day.date,
+    body.light-mode .wind-day.date,
+    body.light-mode .wind-dir.date {
+      color: #64748b;
+    }
     body.light-mode .precip-bar.precip-bar-snow {
       background: linear-gradient(180deg, #d1dae3, #b0bcc9);
     }
@@ -531,11 +544,6 @@
         <option value="14" selected>14 días</option>
         <option value="7">7 días</option>
       </select>
-      <label for="provider">Proveedor</label>
-      <select id="provider">
-        <option value="windguru" selected>Windguru</option>
-        <option value="openMeteo">Open-Meteo</option>
-      </select>
       <div class="theme-toggle">
         <span>Modo claro</span>
         <label class="switch" for="theme-toggle">
@@ -585,7 +593,7 @@
   </div>
 
   <footer class="site-footer" role="contentinfo">
-    <p>Clima para Argentina · © <span id="footer-year"></span> Nubix productions · Sin cookies · Responsable: Nubix productions</p>
+    <p>Clima para Argentina · <span aria-hidden="true">©</span> <span id="footer-year"></span> Nubix productions · Sin cookies · Responsable: Nubix productions · Powered by Windguru</p>
   </footer>
 
   <script>
@@ -599,13 +607,11 @@
   ];
   const WINDGURU_SPOT_BY_LOCATION = {
     'la-plata': 58361,
-    'jacobacci': 207927,
+    'jacobacci': 209865,
     'bariloche': 64141
   };
   const TZ = 'America/Argentina/Buenos_Aires';
-  const DEFAULT_PROVIDER = 'windguru';
   let chart = null;
-  let activeProvider = DEFAULT_PROVIDER;
   let lastLoadId = 0;
   const seriesVisibility = { max: true, min: true, humidity: false };
   const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos
@@ -657,13 +663,6 @@
     syncLegendVisibility();
   }
 
-  function formatHourLabel(iso) {
-    const d = new Date(iso);
-    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) + ' ' + d.getHours() + 'h';
-  }
-  function formatDayLabel(iso) {
-    return new Date(iso).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
-  }
   function parseIsoDate(iso) {
     const [year, month, day] = iso.split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day));
@@ -711,43 +710,6 @@
     const logo = document.getElementById('site-logo');
     if (logo) logo.src = isLight ? 'assets/4.png' : 'assets/1.png';
   }
-  function getIsoDateInTimeZone(date, timeZone) {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(date);
-  }
-  function toTimeZoneDate(isoDateTime, timeZone) {
-    const d = new Date(isoDateTime);
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).formatToParts(d);
-    const pick = (type) => parts.find(p => p.type === type)?.value || '00';
-    return new Date(`${pick('year')}-${pick('month')}-${pick('day')}T${pick('hour')}:${pick('minute')}:${pick('second')}`);
-  }
-  function metNoSymbolToWmoCode(symbol) {
-    const value = String(symbol || '').toLowerCase();
-    if (!value) return 0;
-    if (value.includes('thunder')) return 95;
-    if (value.includes('heavysnow') || value.includes('snow')) return 71;
-    if (value.includes('sleet')) return 56;
-    if (value.includes('heavyrain') || value.includes('rainshowers') || value.includes('rain')) return 61;
-    if (value.includes('fog')) return 45;
-    if (value.includes('cloudy')) return 3;
-    if (value.includes('partlycloudy')) return 2;
-    if (value.includes('fair') || value.includes('clearsky')) return 0;
-    return 0;
-  }
-
   // weathercode Open-Meteo (WMO) → { icon, label } para tooltip y emoji
   const weatherMap = {
     0: { icon: '☀️', label: 'Soleado' },
@@ -806,6 +768,8 @@
       snowSum: 0,
       windSpeedSum: 0,
       windSpeedCount: 0,
+      gustSum: 0,
+      gustCount: 0,
       windX: 0,
       windY: 0
     }));
@@ -852,6 +816,7 @@
       const apcp = pick(values, ['APCP']);
       const snow = pick(values, ['SNOW', 'SNOD', 'CSNOW']);
       const wsp = pick(values, ['WSP', 'WINDSPD', 'WIND']);
+      const gust = pick(values, ['GUST']);
       const wdir = pick(values, ['WDIR', 'WINDDIR']);
 
       if (tmp !== null) {
@@ -874,6 +839,10 @@
         bucket.windSpeedSum += wsp;
         bucket.windSpeedCount += 1;
       }
+      if (gust !== null) {
+        bucket.gustSum += gust;
+        bucket.gustCount += 1;
+      }
       if (wdir !== null) {
         const rad = (wdir * Math.PI) / 180;
         bucket.windX += Math.cos(rad);
@@ -889,6 +858,7 @@
         ? (Math.atan2(bucket.windY, bucket.windX) * 180 / Math.PI + 360) % 360
         : null;
       const windSpeed = bucket.windSpeedCount ? (bucket.windSpeedSum / bucket.windSpeedCount) : null;
+      const windGust = bucket.gustCount ? (bucket.gustSum / bucket.gustCount) : null;
       const estimatedSnow = bucket.snowSum > 0.1 || (bucket.precipSum > 0.6 && bucket.min <= 0.5);
       let code = 2;
       if (bucket.precipSum > 0.5) code = estimatedSnow ? 71 : 61;
@@ -905,6 +875,7 @@
         precip: Math.max(0, Math.round(bucket.precipSum * 10) / 10),
         snow: Math.max(0, Math.round(bucket.snowSum * 10) / 10),
         windSpeed: windSpeed === null ? null : Math.round(windSpeed * 10) / 10,
+        windGust: windGust === null ? null : Math.round(windGust * 10) / 10,
         windDir: windDir === null ? null : Math.round(windDir)
       };
     }).filter(Boolean);
@@ -921,122 +892,8 @@
       snowSeries: normalized.map(item => item.snow),
       precipProbSeries: normalized.map(item => inferPrecipProbabilityFromMm(item.precip)),
       windSpeedSeries: normalized.map(item => item.windSpeed),
+      windGustSeries: normalized.map(item => item.windGust),
       windDirSeries: normalized.map(item => item.windDir)
-    };
-  }
-  function normalizeProviderData(provider, json, selectedDays) {
-    const todayIso = getTodayIsoInTimeZone(TZ);
-    const projectedDates = generateProjectedDates(selectedDays, todayIso);
-
-    if (provider === 'metNo') {
-      const timeseries = json?.properties?.timeseries || [];
-      if (!timeseries.length) throw new Error('Sin datos diarios de MET Norway');
-      const byDay = new Map();
-      timeseries.forEach(point => {
-        const details = point?.data?.instant?.details;
-        if (!details) return;
-        const localDate = toTimeZoneDate(point.time, TZ);
-        const dayKey = getIsoDateInTimeZone(localDate, TZ);
-        if (!byDay.has(dayKey)) {
-          byDay.set(dayKey, {
-            max: -Infinity,
-            min: Infinity,
-            humSum: 0,
-            humCount: 0,
-            symbolCount: {}
-          });
-        }
-        const bucket = byDay.get(dayKey);
-        const temp = Number(details.air_temperature);
-        const hum = Number(details.relative_humidity);
-        if (Number.isFinite(temp)) {
-          bucket.max = Math.max(bucket.max, temp);
-          bucket.min = Math.min(bucket.min, temp);
-        }
-        if (Number.isFinite(hum)) {
-          bucket.humSum += hum;
-          bucket.humCount += 1;
-        }
-        const symbol = point?.data?.next_1_hours?.summary?.symbol_code
-          || point?.data?.next_6_hours?.summary?.symbol_code
-          || point?.data?.next_12_hours?.summary?.symbol_code
-          || '';
-        bucket.symbolCount[symbol] = (bucket.symbolCount[symbol] || 0) + 1;
-      });
-      const daily = projectedDates.map(({ iso, label }) => {
-        const bucket = byDay.get(iso);
-        if (!bucket || bucket.max === -Infinity || bucket.min === Infinity || bucket.humCount === 0) return null;
-        const dominantSymbol = Object.keys(bucket.symbolCount).sort((a, b) => (bucket.symbolCount[b] || 0) - (bucket.symbolCount[a] || 0))[0] || '';
-        const code = metNoSymbolToWmoCode(dominantSymbol);
-        return {
-          label,
-          iso,
-          max: Math.round(bucket.max * 10) / 10,
-          min: Math.round(bucket.min * 10) / 10,
-          hum: Math.round((bucket.humSum / bucket.humCount) * 10) / 10,
-          code
-        };
-      });
-      const filtered = daily.filter(Boolean);
-      const visibleDays = Math.min(projectedDates.length, filtered.length);
-      return {
-        labels: filtered.slice(0, visibleDays).map(item => item.label),
-        isoDates: filtered.slice(0, visibleDays).map(item => item.iso),
-        maxSeries: filtered.slice(0, visibleDays).map(item => item.max),
-        minSeries: filtered.slice(0, visibleDays).map(item => item.min),
-        humSeries: filtered.slice(0, visibleDays).map(item => item.hum),
-        weatherCodes: filtered.slice(0, visibleDays).map(item => item.code),
-        weatherItems: [],
-        precipSeries: filtered.slice(0, visibleDays).map(() => 0),
-        snowSeries: filtered.slice(0, visibleDays).map(() => 0),
-        precipProbSeries: Array.from({ length: visibleDays }, () => null),
-        windSpeedSeries: filtered.slice(0, visibleDays).map(() => null),
-        windDirSeries: filtered.slice(0, visibleDays).map(() => null)
-      };
-    }
-
-    const daily = json.daily;
-    if (!daily?.time?.length) throw new Error('Sin datos diarios');
-    const startIndex = Math.max(0, daily.time.findIndex(date => date >= todayIso));
-    const maxSeries = daily.temperature_2m_max.slice(startIndex, startIndex + selectedDays);
-    const minSeries = daily.temperature_2m_min.slice(startIndex, startIndex + selectedDays);
-    const humSeries = daily.relative_humidity_2m_mean.slice(startIndex, startIndex + selectedDays);
-    const codeSeries = (daily.weathercode || []).slice(startIndex, startIndex + selectedDays);
-    const precipSeries = (daily.precipitation_sum || []).slice(startIndex, startIndex + selectedDays);
-    const snowSeries = (daily.snowfall_sum || []).slice(startIndex, startIndex + selectedDays);
-    const precipProbRaw = daily.precipitation_probability_max || [];
-    const precipProbSeries = precipProbRaw.length ? precipProbRaw.slice(startIndex, startIndex + selectedDays) : [];
-    const windSpeedRaw = daily.wind_speed_10m_max || daily.windspeed_10m_max || [];
-    const windDirRaw = daily.wind_direction_10m_dominant || daily.winddirection_10m_dominant || [];
-    const windSpeedSeries = windSpeedRaw.slice(startIndex, startIndex + selectedDays);
-    const windDirSeries = windDirRaw.slice(startIndex, startIndex + selectedDays);
-    const visibleDays = Math.min(
-      projectedDates.length,
-      maxSeries.length,
-      minSeries.length,
-      humSeries.length,
-      codeSeries.length,
-      precipSeries.length || projectedDates.length,
-      snowSeries.length || projectedDates.length,
-      windSpeedSeries.length || projectedDates.length,
-      windDirSeries.length || projectedDates.length
-    );
-    const finalDates = projectedDates.slice(0, visibleDays);
-    return {
-      labels: finalDates.map(item => item.label),
-      isoDates: finalDates.map(item => item.iso),
-      maxSeries: maxSeries.slice(0, visibleDays),
-      minSeries: minSeries.slice(0, visibleDays),
-      humSeries: humSeries.slice(0, visibleDays),
-      weatherCodes: codeSeries.slice(0, visibleDays),
-      weatherItems: [],
-      precipSeries: precipSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : 0),
-      snowSeries: snowSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : 0),
-      precipProbSeries: precipProbSeries.length
-        ? precipProbSeries.slice(0, visibleDays).map(v => (Number.isFinite(v) && v >= 0 && v <= 100) ? Math.round(v) : null)
-        : Array.from({ length: visibleDays }, () => null),
-      windSpeedSeries: windSpeedSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : null),
-      windDirSeries: windDirSeries.slice(0, visibleDays).map(v => Number.isFinite(v) ? v : null)
     };
   }
   function syncLegendVisibility() {
@@ -1093,23 +950,37 @@
       .replace(/\s+intensa$/i, ' int.')
       .replace(/\s+ligera$/i, ' lig.');
   }
+  const COMPASS_DESCRIPTIONS = {
+    N: 'Norte', NNE: 'Nornoreste', NE: 'Noreste', ENE: 'Estenoreste', E: 'Este', ESE: 'Estesureste',
+    SE: 'Sureste', SSE: 'Sursureste', S: 'Sur', SSO: 'Sursuroeste', SO: 'Suroeste', OSO: 'Oestesuroeste',
+    O: 'Oeste', ONO: 'Oestenoroeste', NO: 'Noroeste', NNO: 'Nornoroeste'
+  };
   function toCompassLabel(deg) {
     if (!Number.isFinite(deg)) return '--';
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-    const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+    const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+    const normalized = (((deg % 360) + 360) % 360);
+    const idx = Math.round(normalized / 22.5) % 16;
     return dirs[idx];
+  }
+  function toCompassTooltip(abbr) {
+    if (!abbr || abbr === '--') return '';
+    const desc = COMPASS_DESCRIPTIONS[abbr];
+    return desc ? `${abbr} (${desc})` : abbr;
   }
   function getWindSpeedColor(speedKmh) {
     if (!Number.isFinite(speedKmh)) return '#cbd5e1';
     const clamped = Math.max(0, Math.min(100, speedKmh));
+    // Calma: celeste → desde ~25 km/h amarillo de a poco → naranja → rojizo → violeta (transiciones suaves)
     const stops = [
-      { at: 0, rgb: [236, 254, 255] },   // celeste casi blanco
-      { at: 30, rgb: [125, 211, 252] },  // azul/celeste claro hasta 30 km/h
-      { at: 50, rgb: [253, 224, 71] },   // amarillo
-      { at: 55, rgb: [249, 115, 22] },   // naranja
-      { at: 80, rgb: [190, 18, 60] }     // rojo bordó
+      { at: 0, rgb: [129, 212, 250] },   // celeste (viento calmo)
+      { at: 25, rgb: [165, 225, 235] },  // celeste con un toque hacia amarillo (empieza a cambiar)
+      { at: 42, rgb: [255, 245, 120] },  // amarillo suave
+      { at: 58, rgb: [255, 200, 50] },   // amarillo-naranja
+      { at: 72, rgb: [255, 152, 0] },    // naranja (fuerte)
+      { at: 82, rgb: [235, 90, 55] },    // naranja/rojizo (muy fuerte)
+      { at: 100, rgb: [142, 36, 170] }   // violeta (extremadamente fuerte)
     ];
-    const effectiveAt = clamped >= 80 ? 80 : clamped;
+    const effectiveAt = clamped;
     let start = stops[0];
     let end = stops[stops.length - 1];
     for (let i = 0; i < stops.length - 1; i++) {
@@ -1183,14 +1054,20 @@
     if (v === null || v === undefined || !Number.isFinite(v)) return '#94a3b8';
     return ctx.dataset?.seriesKey === 'max' ? temperatureColorMax(v) : temperatureColorMin(v);
   }
-  /** Infiere probabilidad (%) a partir de mm diarios; por debajo de 2 mm escala gradual (máx ~30%), luego moderada/intensa. */
+  /**
+   * Infiere probabilidad de precipitación (%) a partir de mm diarios (Windguru).
+   * Curva conservadora: trazas/llovizna → baja %, lluvia moderada/fuerte → % alto.
+   * Rangos: 0 → 0%; 0–0.5 → 0–15%; 0.5–2 → 15–35%; 2–5 → 35–55%; 5–10 → 55–75%; 10–20 → 75–90%; 20+ → 90–100%.
+   */
   function inferPrecipProbabilityFromMm(precipMm) {
     const p = Number(precipMm);
-    if (!Number.isFinite(p) || p < 0) return 0;
-    if (p < 2) return Math.min(30, Math.round((p / 2) * 30));
-    if (p < 5) return Math.round(30 + ((p - 2) / 3) * 25);
-    if (p < 10) return Math.round(55 + ((p - 5) / 5) * 35);
-    return Math.min(100, Math.round(90 + (p - 10) * 1));
+    if (!Number.isFinite(p) || p <= 0) return 0;
+    if (p < 0.5) return Math.min(15, Math.round((p / 0.5) * 15));
+    if (p < 2) return Math.round(15 + ((p - 0.5) / 1.5) * 20);
+    if (p < 5) return Math.round(35 + ((p - 2) / 3) * 20);
+    if (p < 10) return Math.round(55 + ((p - 5) / 5) * 20);
+    if (p < 20) return Math.round(75 + ((p - 10) / 10) * 15);
+    return Math.min(100, Math.round(90 + Math.min(10, (p - 20) * 0.5)));
   }
   function getPrecipTypeIcon(precip, snow) {
     const hasRain = Number(precip) > 0.1 && !(Number(snow) > Number(precip) * 0.45);
@@ -1203,21 +1080,30 @@
   const WIND_EMOJI = '💨';
   const WIND_STRONG_LABEL = 'Viento fuerte';
   const WIND_LABEL = 'Viento';
-  function renderWeatherRow(dates, codes, weatherItems, windSpeedSeries) {
+  const WIND_STRONG_KMH = 50;
+  const WIND_MODERATE_KMH = 38;
+  /** Precipitación tiene prioridad sobre viento: si hay precip, se muestra lluvia/nieve en lugar del icono de viento. */
+  const PRECIP_THRESHOLD_MM = 0.5;
+  function renderWeatherRow(dates, codes, weatherItems, windSpeedSeries, windGustSeries, precipSeries, snowSeries) {
     const row = $('weather-row');
     if (!dates?.length || (!codes?.length && !weatherItems?.length)) { row.innerHTML = ''; row.hidden = true; row.removeAttribute('style'); return; }
     row.hidden = false;
     row.style.setProperty('--days', String(dates.length));
     row.classList.toggle('many-days', dates.length >= 12);
     const windSpeeds = windSpeedSeries || [];
+    const precip = (precipSeries || []).slice(0, dates.length);
+    const snow = (snowSeries || []).slice(0, dates.length);
     row.innerHTML = dates.map((date, i) => {
+      const precipMm = Number(precip[i]);
+      const snowMm = Number(snow[i]);
+      const hasPrecip = Number.isFinite(precipMm) && precipMm > PRECIP_THRESHOLD_MM || Number.isFinite(snowMm) && snowMm > PRECIP_THRESHOLD_MM;
       const windKmh = Number(windSpeeds[i]);
-      const windStrong = Number.isFinite(windKmh) && windKmh > 40;
-      const windModerate = Number.isFinite(windKmh) && windKmh > 34 && windKmh <= 40;
-      const useWindIcon = windStrong || windModerate;
+      const windStrong = Number.isFinite(windKmh) && windKmh >= WIND_STRONG_KMH;
+      const windModerate = !windStrong && Number.isFinite(windKmh) && windKmh >= WIND_MODERATE_KMH;
+      const useWindIcon = !hasPrecip && (windStrong || windModerate);
       const info = weatherItems?.[i] || getWeatherInfo(codes[i] ?? 0);
-      const label = windStrong ? WIND_STRONG_LABEL : windModerate ? WIND_LABEL : info.label;
-      const compactLabel = windStrong ? 'Viento fuerte' : windModerate ? WIND_LABEL : compactWeatherLabel(info.label);
+      const label = useWindIcon ? (windStrong ? WIND_STRONG_LABEL : WIND_LABEL) : info.label;
+      const compactLabel = useWindIcon ? (windStrong ? 'Viento fuerte' : WIND_LABEL) : compactWeatherLabel(info.label);
       const icon = useWindIcon ? WIND_EMOJI : info.icon;
       return `<div class="weather-day" title="${label}"><span class="emoji" aria-label="${label}" role="img">${icon}</span><span class="weather-desc" aria-live="polite">${compactLabel}</span><span class="date">${formatShortDay(date)}</span></div>`;
     }).join('');
@@ -1256,7 +1142,7 @@
         </div>
         <span class="precip-value">${precip.toFixed(1)} mm</span>
         <span class="precip-type" aria-label="${label}">${icon || '-'}</span>
-        <span class="precip-day">${formatShortDay(iso)}</span>
+        <span class="precip-day date">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
   }
@@ -1279,11 +1165,12 @@
       const rotation = Number.isFinite(dir) ? dir : 0;
       const speedText = Number.isFinite(speed) ? `${speed.toFixed(1)} km/h` : '--';
       const speedColor = getWindSpeedColor(speed);
+      const dirTooltip = toCompassTooltip(dirLabel);
       return `<div class="wind-item" title="Viento ${speedText} ${dirLabel}">
         <span class="wind-compass" style="transform: rotate(${rotation}deg); color: ${speedColor}" aria-hidden="true">↑</span>
         <span class="wind-speed" style="color:${speedColor}">${speedText}</span>
-        <span class="wind-dir">${dirLabel}</span>
-        <span class="wind-day">${formatShortDay(iso)}</span>
+        <span class="wind-dir date" title="${dirTooltip}">${dirLabel}</span>
+        <span class="wind-day date">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
   }
@@ -1292,72 +1179,24 @@
     const hasDir = (dirSeries || []).some(v => Number.isFinite(v));
     return hasSpeed || hasDir;
   }
-  async function fetchOpenMeteoWindSupplement(loc, selectedDays) {
+  async function fetchForecast(loc, selectedDays) {
+    const spotId = WINDGURU_SPOT_BY_LOCATION[loc.id];
+    if (!spotId) throw new Error('No hay spot de Windguru configurado para esta ubicación');
     const params = new URLSearchParams({
-      latitude: loc.lat,
-      longitude: loc.lon,
-      timezone: TZ
+      spotId: String(spotId),
+      model: 'gfs',
+      vars: 'TMP,RH,LCLD,MCLD,HCLD,APCP1,APCP,SNOW,WSP,WDIR',
+      tz: '-3'
     });
-    params.set('daily', 'wind_speed_10m_max,wind_direction_10m_dominant');
-    params.set('forecast_days', String(selectedDays + 2));
-    const res = await fetch('https://api.open-meteo.com/v1/forecast?' + params);
-    if (!res.ok) throw new Error('No se pudieron cargar datos de viento de respaldo');
-    const json = await res.json();
-    const daily = json?.daily;
-    if (!daily?.time?.length) return { windSpeedSeries: [], windDirSeries: [] };
-    const todayIso = getTodayIsoInTimeZone(TZ);
-    const startIndex = Math.max(0, daily.time.findIndex(date => date >= todayIso));
-    const speedRaw = daily.wind_speed_10m_max || daily.windspeed_10m_max || [];
-    const dirRaw = daily.wind_direction_10m_dominant || daily.winddirection_10m_dominant || [];
-    return {
-      windSpeedSeries: speedRaw.slice(startIndex, startIndex + selectedDays).map(v => Number.isFinite(v) ? v : null),
-      windDirSeries: dirRaw.slice(startIndex, startIndex + selectedDays).map(v => Number.isFinite(v) ? v : null)
-    };
-  }
-
-  async function fetchForecastByProvider(provider, loc, selectedDays) {
-    if (provider === 'windguru') {
-      const spotId = WINDGURU_SPOT_BY_LOCATION[loc.id];
-      if (!spotId) throw new Error('No hay spot de Windguru configurado para esta ubicación');
-      const params = new URLSearchParams({
-        spotId: String(spotId),
-        model: 'gfs',
-        vars: 'TMP,RH,LCLD,MCLD,HCLD,APCP1,APCP,SNOW,WSP,WDIR',
-        tz: '-3'
-      });
-      let res;
-      try {
-        res = await fetch('/api/windguru?' + params);
-      } catch (error) {
-        throw new Error('No se pudo conectar con el proxy local de Windguru.');
-      }
-      if (!res.ok) throw new Error('No se pudieron cargar los datos de Windguru desde el proxy');
-      const text = await res.text();
-      const forecast = parseWindguruForecast(text, selectedDays);
-      if (!hasWindValues(forecast.windSpeedSeries, forecast.windDirSeries)) {
-        try {
-          const windFallback = await fetchOpenMeteoWindSupplement(loc, selectedDays);
-          const days = forecast.isoDates.length;
-          forecast.windSpeedSeries = windFallback.windSpeedSeries.slice(0, days);
-          forecast.windDirSeries = windFallback.windDirSeries.slice(0, days);
-        } catch (_) {
-          /* si falla fallback, dejamos datos disponibles */
-        }
-      }
-      return forecast;
+    let res;
+    try {
+      res = await fetch('/api/windguru?' + params);
+    } catch (error) {
+      throw new Error('No se pudo conectar con el proxy local de Windguru.');
     }
-
-    const params = new URLSearchParams({
-      latitude: loc.lat,
-      longitude: loc.lon,
-      timezone: TZ
-    });
-    params.set('daily', 'temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,weathercode,precipitation_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant');
-    params.set('forecast_days', String(selectedDays + 2));
-    const res = await fetch('https://api.open-meteo.com/v1/forecast?' + params);
-    if (!res.ok) throw new Error('No se pudieron cargar los datos');
-    const json = await res.json();
-    return normalizeProviderData(provider, json, selectedDays);
+    if (!res.ok) throw new Error('No se pudieron cargar los datos de Windguru desde el proxy');
+    const text = await res.text();
+    return parseWindguruForecast(text, selectedDays);
   }
 
   function alignIconsToChart() {
@@ -1379,20 +1218,19 @@
     const loadId = ++lastLoadId;
     const loc = getSelectedLocation();
     const selectedDays = Number($('mode').value) || 14;
-    activeProvider = $('provider').value || DEFAULT_PROVIDER;
     setLoading(true);
     hideError();
 
     try {
       setLegend();
-      const cacheKey = `${activeProvider}:${loc.id}:${selectedDays}`;
+      const cacheKey = `windguru:${loc.id}:${selectedDays}`;
       let forecast = getCachedForecast(cacheKey);
       if (!forecast) {
-        forecast = await fetchForecastByProvider(activeProvider, loc, selectedDays);
+        forecast = await fetchForecast(loc, selectedDays);
         setCachedForecast(cacheKey, forecast);
       }
       if (loadId !== lastLoadId) return;
-      renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems, forecast.windSpeedSeries);
+      renderWeatherRow(forecast.isoDates, forecast.weatherCodes, forecast.weatherItems, forecast.windSpeedSeries, forecast.windGustSeries, forecast.precipSeries, forecast.snowSeries);
       renderPrecipDashboard(forecast.isoDates, forecast.precipSeries, forecast.snowSeries, forecast.precipProbSeries);
       renderWindDashboard(forecast.isoDates, forecast.windSpeedSeries, forecast.windDirSeries);
       renderChart(forecast.labels, [
@@ -1736,17 +1574,10 @@
   }
 
   fillLocationSelect();
-  const savedProvider = localStorage.getItem('provider');
-  $('provider').value = ['windguru', 'openMeteo'].includes(savedProvider) ? savedProvider : DEFAULT_PROVIDER;
   const savedTheme = localStorage.getItem('theme');
   setTheme(savedTheme === 'light');
   $('theme-toggle').onchange = function () {
     setTheme(this.checked);
-    load();
-  };
-  $('provider').onchange = function () {
-    activeProvider = this.value || DEFAULT_PROVIDER;
-    localStorage.setItem('provider', activeProvider);
     load();
   };
   $('location').onchange = load;
