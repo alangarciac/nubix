@@ -361,6 +361,14 @@
       color: #94a3b8;
       margin-top: 2px;
     }
+    .precip-day.date,
+    .wind-day.date,
+    .wind-dir.date {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #9ca3af;
+    }
     .precip-type {
       font-size: 13px;
       line-height: 1;
@@ -473,6 +481,11 @@
     body.light-mode .precip-day,
     body.light-mode .wind-day,
     body.light-mode .wind-dir {
+      color: #64748b;
+    }
+    body.light-mode .precip-day.date,
+    body.light-mode .wind-day.date,
+    body.light-mode .wind-dir.date {
       color: #64748b;
     }
     body.light-mode .precip-bar.precip-bar-snow {
@@ -650,13 +663,6 @@
     syncLegendVisibility();
   }
 
-  function formatHourLabel(iso) {
-    const d = new Date(iso);
-    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) + ' ' + d.getHours() + 'h';
-  }
-  function formatDayLabel(iso) {
-    return new Date(iso).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
-  }
   function parseIsoDate(iso) {
     const [year, month, day] = iso.split('-').map(Number);
     return new Date(Date.UTC(year, month - 1, day));
@@ -703,29 +709,6 @@
     localStorage.setItem('theme', isLight ? 'light' : 'dark');
     const logo = document.getElementById('site-logo');
     if (logo) logo.src = isLight ? 'assets/4.png' : 'assets/1.png';
-  }
-  function getIsoDateInTimeZone(date, timeZone) {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(date);
-  }
-  function toTimeZoneDate(isoDateTime, timeZone) {
-    const d = new Date(isoDateTime);
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).formatToParts(d);
-    const pick = (type) => parts.find(p => p.type === type)?.value || '00';
-    return new Date(`${pick('year')}-${pick('month')}-${pick('day')}T${pick('hour')}:${pick('minute')}:${pick('second')}`);
   }
   // weathercode Open-Meteo (WMO) → { icon, label } para tooltip y emoji
   const weatherMap = {
@@ -1159,7 +1142,7 @@
         </div>
         <span class="precip-value">${precip.toFixed(1)} mm</span>
         <span class="precip-type" aria-label="${label}">${icon || '-'}</span>
-        <span class="precip-day">${formatShortDay(iso)}</span>
+        <span class="precip-day date">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
   }
@@ -1186,8 +1169,8 @@
       return `<div class="wind-item" title="Viento ${speedText} ${dirLabel}">
         <span class="wind-compass" style="transform: rotate(${rotation}deg); color: ${speedColor}" aria-hidden="true">↑</span>
         <span class="wind-speed" style="color:${speedColor}">${speedText}</span>
-        <span class="wind-dir" title="${dirTooltip}">${dirLabel}</span>
-        <span class="wind-day">${formatShortDay(iso)}</span>
+        <span class="wind-dir date" title="${dirTooltip}">${dirLabel}</span>
+        <span class="wind-day date">${formatShortDay(iso)}</span>
       </div>`;
     }).join('');
   }
