@@ -131,7 +131,7 @@ export function renderDaily({ daily, current }) {
     const chips = [];
     if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">❄️ ${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
     if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">💧 ${amount(day.precipMm, 'mm')}</span>`);
-    chips.push(`<span>💨 ${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
+    chips.push(`<span><span class="chip-icon">${weatherIcon({ icon: 'windy', emoji: '💨' })}</span>${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
     const level = windLevel(day.windMaxKmh);
     if (level.key === 'strong' || level.key === 'veryStrong') {
       const css = level.key === 'veryStrong' ? 'very' : 'strong';
