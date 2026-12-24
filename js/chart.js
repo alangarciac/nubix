@@ -1,6 +1,7 @@
 // Temperature / humidity line chart (Chart.js is loaded from the CDN).
 
 import { htmlTooltip } from './chart-tooltip.js';
+import { applyChartDefaults } from './chart-defaults.js';
 import { longDay } from './format.js';
 
 const SERIES = [
@@ -60,6 +61,7 @@ export function destroyChart() {
 
 export function renderChart(daily, shortDayLabel) {
   if (typeof Chart === 'undefined') return;
+  applyChartDefaults();
   destroyChart();
   const light = document.documentElement.dataset.theme === 'light';
   const tick = light ? '#5c574f' : '#bdb9b0';

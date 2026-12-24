@@ -3,6 +3,7 @@
 import { WIND_LEVELS, windLevel, compassLabel } from './weather.js';
 import { shortDay, longDay } from './format.js';
 import { htmlTooltip } from './chart-tooltip.js';
+import { applyChartDefaults, bodyFontFamily } from './chart-defaults.js';
 
 // Preloaded so the canvas can draw it; until it loads (or if it is missing)
 // the arrows fall back to a vector shape.
@@ -89,7 +90,7 @@ const thresholdLinesPlugin = {
     ctx.lineWidth = 1;
     ctx.strokeStyle = reference;
     ctx.fillStyle = reference;
-    ctx.font = '11px system-ui, sans-serif';
+    ctx.font = `11px ${bodyFontFamily()}`;
     ctx.textAlign = 'left';
     lines.forEach(({ value, label }) => {
       const y = scales.y.getPixelForValue(value);
@@ -115,6 +116,7 @@ export function renderWindLegend() {
 
 export function renderWindChart(daily) {
   if (typeof Chart === 'undefined') return;
+  applyChartDefaults();
   destroyWindChart();
   const colors = palette();
 

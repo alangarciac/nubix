@@ -1,7 +1,6 @@
-// Condition labels and emoji icons (swap the emoji here for images later).
+// Condition labels, icon keys (images in assets/weather, emoji only as a fallback) and wind levels.
 
 export const STRONG_WIND_KMH = 50;
-export const MODERATE_WIND_KMH = 38;
 
 // `icon` / `nightIcon` are file names in assets/weather/ (without .png); the
 // emoji is only a fallback for when an image is missing.
@@ -43,11 +42,6 @@ export function classifyConditions({ cloudPct, precipRate = 0, snowCm = 0, windK
     emoji: isDay ? info.emoji : info.nightEmoji,
     icon: isDay ? info.icon : info.nightIcon
   };
-}
-
-export function weatherEmoji(key, isDay = true) {
-  const info = CONDITIONS[key] || CONDITIONS.cloudy;
-  return isDay ? info.emoji : info.nightEmoji;
 }
 
 // Beaufort-based wind levels (km/h of sustained wind). `color` is used by the

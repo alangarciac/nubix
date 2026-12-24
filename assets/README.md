@@ -2,7 +2,7 @@
 
 ```
 assets/
-├── brand/     Logos, mascota, monogramas y favicons
+├── brand/     Logos, mascota y favicons
 ├── ui/        Iconos de la interfaz, 128 px: location (ubicación), theme-toggle (modo claro/oscuro),
 │              drop (lluvia) y wind (viento) de la lista de días, snowflake (nieve), alert (alertas de viento),
 │              chevron-down (abrir/cerrar gráficos) y wind-arrow (dirección del viento, apunta hacia arriba)
@@ -17,7 +17,6 @@ assets/
 | `logo-on-dark.png` | Logo claro: header en modo oscuro y encabezado del README. |
 | `logo-on-light.png` | Logo gris: header en modo claro. |
 | `mascot.png` | Nube sonriente sola (pie del README). |
-| `monogram-on-dark.png`, `monogram-on-light.png` | La "N" suelta para fondos oscuros y claros (todavía sin usar en el sitio). |
 | `favicon-32.png`, `favicon-16.png` | Iconos de la pestaña del navegador. |
 
 ## ui/ , outfits/ y weather/

@@ -242,7 +242,7 @@ async function fetchWindguruText(spotId, tz) {
   });
 
   const res = await fetch(`https://micro.windguru.cz/?${params}`, {
-    headers: { 'User-Agent': 'clima-windguru-proxy/1.0' }
+    headers: { 'User-Agent': 'nubix-windguru-proxy/1.0' }
   });
 
   if (!res.ok) throw new Error((await res.text()) || 'Windguru upstream error');
