@@ -23,8 +23,14 @@ button { cursor: pointer; }
 
 /* Header */
 .app-header { display: flex; flex-direction: column; gap: var(--space-3); }
-.header-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.site-logo { height: 46px; width: auto; display: block; }
+/* The two logo files have different built-in margins (the light one has ~10% more
+   empty space), so at the same height it looked smaller. The light logo is scaled
+   up by content height ratio (0.707 / 0.641) so both read the same size; the row
+   keeps the taller height so toggling the theme does not shift the layout. */
+:root { --logo-height: 46px; --logo-light-scale: 1.103; }
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: calc(var(--logo-height) * var(--logo-light-scale)); }
+.site-logo { height: var(--logo-height); width: auto; display: block; }
+:root[data-theme="light"] .site-logo { height: calc(var(--logo-height) * var(--logo-light-scale)); }
 .icon-button {
   min-width: var(--tap-size); height: var(--tap-size); padding: 0 var(--space-3);
   border-radius: var(--radius-pill); border: 1px solid var(--border);
@@ -209,5 +215,5 @@ button { cursor: pointer; }
   .hero-temp { font-size: 96px; }
   .hero-emoji { width: 128px; height: 128px; font-size: 104px; }
   .hourly { margin: 0; padding-left: 0; padding-right: 0; }
-  .site-logo { height: 56px; }
+  :root { --logo-height: 56px; }
 }
