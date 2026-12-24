@@ -36,7 +36,8 @@ export function describeProvider(source, usedProvider) {
   const label = PROVIDER_LABELS[usedProvider];
   if (usedProvider === 'windguru') {
     const km = Math.round(source.distanceKm || 0);
-    return `${label} · spot ${source.spot.name}${km >= 1 ? ` (a ${km} km)` : ''}`;
+    // Non-breaking spaces keep "(a 9 km)" together when the note wraps on narrow screens.
+    return `${label} · spot ${source.spot.name}${km >= 1 ? ` (a\u00a0${km}\u00a0km)` : ''}`;
   }
   return usedProvider === 'metno' ? `${label} (reserva)` : label;
 }

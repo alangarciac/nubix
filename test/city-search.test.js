@@ -259,7 +259,7 @@ describe('source', () => {
   it('describe la fuente usada y avisa cuando llega a menos días', async () => {
     const { describeProvider, sourceHorizonNote } = await load('source');
     const source = { provider: 'windguru', spot: { name: 'Bariloche' }, distanceKm: 12.4 };
-    assert.strictEqual(describeProvider(source, 'windguru'), 'Windguru · spot Bariloche (a 12 km)');
+    assert.strictEqual(describeProvider(source, 'windguru'), 'Windguru · spot Bariloche (a\u00a012\u00a0km)');
     assert.strictEqual(describeProvider({ ...source, distanceKm: 0 }, 'windguru'), 'Windguru · spot Bariloche');
     assert.strictEqual(describeProvider(source, 'metno'), 'MET Norway (reserva)');
     assert.strictEqual(sourceHorizonNote(10, 14, 'metno'), 'MET Norway llega a 10 días.');
