@@ -2,7 +2,9 @@
 
 #
 
-Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pensado para uso local: frontend en HTML, CSS y JavaScript vanilla, y un proxy mínimo en Node/Express que consume los datos de Windguru.
+Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días: frontend en HTML, CSS y JavaScript vanilla, y un servidor mínimo en Node/Express que hace de proxy de Windguru y MET Norway.
+
+**En vivo:** https://nubix-9efw.onrender.com (plan gratuito de Render: si estuvo un rato sin visitas, la primera carga puede tardar cerca de un minuto).
 
 ## Características
 
@@ -63,6 +65,26 @@ NUBIX_CONTACT="https://github.com/<usuario>/nubix" npm start
 |---------|-------------|
 | `npm start` | Inicia el servidor en `PORT` (3000 si no está definido). |
 | `npm test` | Ejecuta los tests con el runner nativo de Node (`node --test`). |
+
+## Despliegue en Render
+
+El sitio corre como *Web Service* de Render, conectado a la rama `main` de este repo: cada push a `main` lo redespliega.
+
+| Campo | Valor |
+|-------|-------|
+| Runtime | Node |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Health Check Path | `/health` |
+
+Variables de entorno (en *Environment* del servicio; `PORT` lo define Render):
+
+| Variable | Valor |
+|----------|-------|
+| `NODE_VERSION` | `24` |
+| `NUBIX_CONTACT` | URL o email de contacto que se envía a MET Norway (por ejemplo la URL del repo) |
+
+Para verificar un despliegue: `/health` debe responder `200`, `/api/forecast?spotId=58361` debe devolver el pronóstico de Windguru y `/api/metno?lat=-34.92&lon=-57.95` debe responder `200` (con `503` falta `NUBIX_CONTACT`).
 
 ## API del servidor
 
