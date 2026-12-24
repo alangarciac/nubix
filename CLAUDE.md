@@ -19,7 +19,7 @@ Weather dashboard (UI text and README are in Spanish): a vanilla ES-module front
   - Location flow (`main.js`, `location-store.js`, `source.js`, `spots.js`): a location is a plain object (`geo`, known `spot` or searched `place`, persisted in `localStorage` with a migration for the old string format). City search uses Open-Meteo geocoding (`geocoding.js`, `search-box.js`). Every location is reduced to coordinates: a Windguru spot within 30 km wins, otherwise Open-Meteo. `providers/index.js` runs the fallback chain Windguru -> Open-Meteo -> MET Norway and reports which one answered. Denied geolocation falls back to La Plata.
   - Providers that only give UTC times (MET Norway) get their wall-clock date/hour from `timezone.js`; the time zone comes from the geocoding result, the spot or the browser.
   - Windguru has no snowfall variable, so snow is estimated from precipitation at <= 1 °C and flagged `snowEstimated`. Open-Meteo reports `snowfall` directly.
-  - Outfit images are optional: `js/outfit-assets.js` maps each key to an emoji and `assets/outfits/<key>.png`, falling back to the emoji when the file is missing.
+  - Outfit images are optional: `js/outfit-assets.js` maps each key to an emoji and `assets/outfits/<key>.png`, falling back to the emoji when the file is missing. The 256px files there are generated from the masters in `assets/outfits/nubix-outfits/` with `uv run scripts/optimize-outfits.py` (it equalizes their visual size); don't edit them by hand.
 
 ## Gotchas
 

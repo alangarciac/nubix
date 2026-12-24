@@ -32,10 +32,14 @@ export function renderHero({ current, currentConditions }) {
 
 function outfitIcon(key) {
   const asset = outfitAsset(key);
-  // The image is optional: if the file is missing, the emoji stays visible.
+  // The image is optional: if the file is missing it is swapped for the emoji.
+  // `asset.emoji` is a constant from outfit-assets.js, so it is safe in markup.
   return `<div class="outfit-item">
-    <div class="outfit-icon" role="img" aria-label="${asset.label}"><span>${asset.emoji}</span><img src="${asset.img}" alt="" hidden onload="this.hidden=false;this.previousElementSibling.hidden=true" onerror="this.remove()"></div>
-    <span>${asset.label}</span>
+    <div class="outfit-icon" role="img" aria-label="${asset.label}">
+      <img src="${asset.img}" alt="" width="256" height="256" decoding="async" data-emoji="${asset.emoji}"
+           onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))">
+    </div>
+    <span class="outfit-label">${asset.label}</span>
   </div>`;
 }
 

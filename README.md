@@ -11,7 +11,7 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 - **Ubicación automática:** al entrar pide tu ubicación. Si negás el permiso se muestra La Plata.
 - **Fuentes con respaldo:** se usa Windguru si hay un spot a 30 km o menos; si no, Open-Meteo. Si una fuente falla, se prueba la siguiente (Windguru → Open-Meteo → MET Norway) y la página avisa cuál se usó.
 - **Ahora:** temperatura, sensación térmica, condición, viento, ráfagas, humedad y precipitación.
-- **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa emojis hasta que se agreguen imágenes en `assets/outfits/`.
+- **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa los iconos de `assets/outfits/` y, si falta alguno, un emoji.
 - **Nieve:** avisa si va a nevar, cuándo (día y franja horaria) y cuánto. Con Windguru es una estimación (lluvia con temperaturas cercanas a 0 °C); con Open-Meteo es el dato directo.
 - **Próximas horas:** tira horizontal de las próximas 36 horas.
 - **Pronóstico de 7 o 14 días:** mínima/máxima, lluvia o nieve acumulada y viento por día.
@@ -127,7 +127,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 ```
 .
 ├── assets/           # Logo, imágenes y favicon
-│   └── outfits/      # Imágenes de atuendos (<clave>.png), opcionales
+│   └── outfits/      # Iconos de atuendos (<clave>.png, 256px) + originales en nubix-outfits/
 ├── css/              # Tokens (paleta del logo) y estilos
 ├── js/               # Frontend (módulos ES)
 │   ├── main.js       # Estado y orquestación
@@ -141,7 +141,8 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 │   ├── spots.js      # Spots de Windguru y spot más cercano
 │   └── render.js, chart.js, format.js, weather.js, geolocation.js
 ├── scripts/
-│   └── windguru-spot.js  # Alta de spots de Windguru
+│   ├── windguru-spot.js      # Alta de spots de Windguru
+│   └── optimize-outfits.py   # Optimiza y equilibra los iconos de atuendos (uv run)
 ├── services/
 │   ├── windguru.js   # Fetch, parseo, agregación y caché de Windguru
 │   └── metno.js      # Proxy y caché de MET Norway

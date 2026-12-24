@@ -300,3 +300,18 @@ describe('forecast (integración del modelo)', () => {
     assert.strictEqual(summarizeSnow(series, series[1].ts + 600000).isSnowingNow, true);
   });
 });
+
+describe('outfit images', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+
+  it('todos los PNG de assets/outfits corresponden a una clave conocida (detecta typos en nombres)', async () => {
+    const { OUTFIT_ASSETS } = await load('outfit-assets');
+    const dir = path.join(__dirname, '..', 'assets', 'outfits');
+    const files = fs.readdirSync(dir).filter(name => name.endsWith('.png'));
+    assert.ok(files.length > 0);
+    for (const file of files) {
+      assert.ok(OUTFIT_ASSETS[file.replace(/\.png$/, '')], `${file} no coincide con ninguna clave de js/outfit-assets.js`);
+    }
+  });
+});
