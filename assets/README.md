@@ -7,7 +7,9 @@ assets/
 │              drop (lluvia) y wind (viento) de la lista de días, snowflake (nieve), alert (alertas de viento),
 │              chevron-down (abrir/cerrar gráficos) y wind-arrow (dirección del viento, apunta hacia arriba)
 ├── outfits/   Iconos de "Qué ponerse" (<clave>.png, 256 px)
-└── weather/   Iconos del clima (<clave>.png, 320 px)
+└── weather/   Iconos del clima
+    ├── animated/  GIF animados 256 px (<clave>.gif) + loading.gif (pantalla de carga)
+    └── static/    PNG 320 px (<clave>.png): respaldo si el GIF falla o si se prefiere menos movimiento
 ```
 
 ## brand/
@@ -31,12 +33,15 @@ visual de cada icono y lo centra):
 
 ```bash
 uv run scripts/optimize-icons.py <carpeta-con-originales> assets/outfits
-uv run scripts/optimize-icons.py <carpeta-con-originales> assets/weather --size 320
+uv run scripts/optimize-icons.py <carpeta-con-originales> assets/weather/static --size 320
 uv run scripts/optimize-icons.py <carpeta-con-originales> assets/ui --size 128
 ```
 
 Claves de atuendos: `abrigo-pesado`, `campera`, `buzo`, `remera`, `short`, `gorro-guantes`,
 `bufanda`, `paraguas`, `impermeable`, `botas`, `lentes-sol`, `gorra`, `cortaviento`.
 
-Claves del clima: `clear`, `clear-night`, `partly`, `partly-night`, `cloudy`, `drizzle`,
+Los GIF animados se copian tal cual (no pasan por el script). Orden de respaldo: GIF → PNG estático → emoji;
+si el GIF de carga falta se muestra un spinner CSS.
+
+Claves del clima (en `animated/` y `static/`): `clear`, `clear-night`, `partly`, `partly-night`, `cloudy`, `drizzle`,
 `rain`, `heavy-rain`, `snow`, `heavy-snow`, `windy`.

@@ -100,7 +100,10 @@
     </footer>
   </div>
 
-  <div id="loading" class="loading" aria-live="polite" aria-busy="false"><span class="spinner" aria-label="Cargando"></span></div>
+  <div id="loading" class="loading visible" aria-live="polite" aria-busy="true">
+    <img class="loading-gif" src="assets/weather/animated/loading.gif" alt="Cargando" width="256" height="256"
+         onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spinner'}))">
+  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>

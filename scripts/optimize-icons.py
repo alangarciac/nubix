@@ -7,7 +7,7 @@
     uv run scripts/optimize-icons.py <source-dir> <target-dir> [--size 256]
 
     uv run scripts/optimize-icons.py ~/Downloads/nubix-outfits assets/outfits
-    uv run scripts/optimize-icons.py ~/Downloads/nubix-clima assets/weather --size 320
+    uv run scripts/optimize-icons.py ~/Downloads/nubix-clima assets/weather/static --size 320
 
 Reads every PNG in <source-dir> and writes a same-named, smaller copy in
 <target-dir>. The masters are not kept in the repo.
