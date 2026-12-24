@@ -49,7 +49,7 @@ function setNote(message) {
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  $('site-logo').src = theme === 'light' ? 'assets/brand/logo-on-light.png' : 'assets/brand/logo-on-dark.png';
+  $('site-logo').src = theme === 'light' ? 'assets/brand/logo-on-light-animated.gif' : 'assets/brand/logo-on-dark-animated.gif';
   document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f4f1e9' : '#1b1a18';
   writeStorage(STORAGE_KEYS.theme, theme);
 }
