@@ -3,9 +3,15 @@
 const express = require('express');
 const path = require('path');
 const windguru = require('./services/windguru');
+const {
+  createMetNoService,
+  MissingContactError,
+  InvalidCoordinatesError
+} = require('./services/metno');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const metno = createMetNoService();
 
 app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
@@ -43,6 +49,20 @@ app.get('/api/forecast', async (req, res) => {
     res.json({ source: 'windguru', spotId, tz, hourly });
   } catch (err) {
     res.status(502).send(err.message || 'Failed to fetch Windguru data');
+  }
+});
+
+app.get('/api/metno', async (req, res) => {
+  try {
+    res.json(await metno.getForecast(req.query.lat, req.query.lon));
+  } catch (err) {
+    if (err instanceof InvalidCoordinatesError) {
+      res.status(400).send(err.message);
+    } else if (err instanceof MissingContactError) {
+      res.status(503).send(err.message);
+    } else {
+      res.status(502).send(err.message || 'Failed to fetch MET Norway data');
+    }
   }
 });
 

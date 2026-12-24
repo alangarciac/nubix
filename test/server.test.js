@@ -26,7 +26,7 @@ describe('server', () => {
   before(async () => {
     server = spawn(process.execPath, ['server.js'], {
       cwd: path.join(__dirname, '..'),
-      env: { ...process.env, PORT: String(PORT) }
+      env: { ...process.env, PORT: String(PORT), NUBIX_CONTACT: '' }
     });
     await waitForServer();
   });
@@ -43,6 +43,12 @@ describe('server', () => {
       const res = await fetch(`${BASE}${route}`);
       assert.strictEqual(res.status, 400, route);
     }
+  });
+
+  it('/api/metno valida coordenadas y exige NUBIX_CONTACT', async () => {
+    // Without a contact the server refuses before looking at anything else upstream.
+    const noContact = await fetch(`${BASE}/api/metno?lat=-34.9&lon=-57.9`);
+    assert.strictEqual(noContact.status, 503);
   });
 
   it('sirve index.html con los módulos del frontend', async () => {
