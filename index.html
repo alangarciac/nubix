@@ -30,11 +30,17 @@
         <img id="site-logo" class="site-logo" src="assets/1.png" alt="Nubix">
         <button id="theme-toggle" class="icon-button" type="button" aria-label="Cambiar entre modo claro y oscuro">🌓</button>
       </div>
-      <div class="location-row">
-        <select id="location" class="location-select" aria-label="Ubicación"></select>
-        <button id="locate" class="icon-button" type="button" aria-label="Usar mi ubicación">📍</button>
-      </div>
+      <h1 id="place-title" class="place-title">Nubix</h1>
       <p id="location-note" class="location-note" hidden></p>
+      <div class="search">
+        <input id="place-search" class="search-input" type="search" role="combobox"
+               aria-expanded="false" aria-controls="place-results" aria-autocomplete="list"
+               aria-label="Buscar ciudad" placeholder="Buscar ciudad…" autocomplete="off"
+               autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button id="locate" class="icon-button" type="button" aria-label="Usar mi ubicación">📍</button>
+        <ul id="place-results" class="search-results" role="listbox" aria-label="Resultados de la búsqueda" hidden></ul>
+      </div>
+      <div id="quick-places" class="chips" role="group" aria-label="Lugares rápidos"></div>
     </header>
 
     <div id="notice" class="notice" role="status" hidden></div>
@@ -68,6 +74,7 @@
             <button type="button" data-days="14" aria-pressed="true">14 días</button>
           </div>
         </div>
+        <p id="range-note" class="range-note" hidden></p>
         <ul id="daily" class="daily"></ul>
       </section>
 

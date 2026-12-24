@@ -1,7 +1,14 @@
-import { SPOTS, DEFAULT_SPOT_ID, resolveSourceForCoordinates } from './spots.js';
+import { SPOTS } from './spots.js';
 import { getCurrentCoordinates, GeolocationError } from './geolocation.js';
-import { fetchWindguru } from './providers/windguru.js';
-import { fetchOpenMeteo } from './providers/openmeteo.js';
+import { fetchForecastWithFallback } from './providers/index.js';
+import { searchPlaces, isSearchableQuery } from './geocoding.js';
+import { createSearchBox } from './search-box.js';
+import { buildSource, describeProvider, sourceHorizonNote } from './source.js';
+import { browserTimeZone } from './timezone.js';
+import {
+  GEO_LOCATION, spotLocation, placeLocation, defaultLocation, locationKey,
+  parseStoredLocation, parseRecentPlaces, addRecentPlace
+} from './location-store.js';
 import { buildForecast } from './forecast.js';
 import { renderAll } from './render.js';
 import { renderChart, renderLegend, refreshChartVisibility, destroyChart } from './chart.js';
@@ -9,12 +16,11 @@ import { renderWindChart, renderWindLegend, destroyWindChart } from './wind-char
 import { shortDay } from './format.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const GEO_CHOICE = 'geo';
-const STORAGE_KEYS = { location: 'nubix.location', theme: 'theme', days: 'nubix.days' };
+const STORAGE_KEYS = { location: 'nubix.location', recent: 'nubix.recent', theme: 'theme', days: 'nubix.days' };
 
 const $ = id => document.getElementById(id);
-const hourlyCache = new Map();
-const state = { choice: null, days: 14, hourly: null, forecast: null, latitude: null, loadId: 0 };
+const forecastCache = new Map();
+const state = { location: null, recent: [], days: 14, hourly: null, usedProvider: null, forecast: null, latitude: null, loadId: 0 };
 
 function readStorage(key) {
   try { return localStorage.getItem(key); } catch (error) { return null; }
@@ -48,40 +54,33 @@ function setTheme(theme) {
   writeStorage(STORAGE_KEYS.theme, theme);
 }
 
-function fillLocationSelect() {
-  const options = [`<option value="${GEO_CHOICE}">📍 Mi ubicación</option>`]
-    .concat(SPOTS.map(spot => `<option value="spot:${spot.id}">${spot.name}</option>`));
-  $('location').innerHTML = options.join('');
+function renderQuickPlaces() {
+  const options = [GEO_LOCATION, ...SPOTS.map(spotLocation), ...state.recent];
+  const activeKey = state.location ? locationKey(state.location) : null;
+  const container = $('quick-places');
+  container.replaceChildren(...options.map(location => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = location.kind === 'geo' ? '📍 Mi ubicación' : location.name;
+    chip.setAttribute('aria-pressed', String(locationKey(location) === activeKey));
+    chip.addEventListener('click', () => selectLocation(location));
+    return chip;
+  }));
 }
 
 async function cached(key, loader) {
-  const hit = hourlyCache.get(key);
+  const hit = forecastCache.get(key);
   if (hit && Date.now() < hit.expiresAt) return hit.value;
   const value = await loader();
-  hourlyCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  forecastCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
   return value;
 }
 
-/** Turns the current choice into { provider, spot|coords, note } ready to fetch. */
-async function resolveSource(choice) {
-  if (choice === GEO_CHOICE) {
-    const { lat, lon } = await getCurrentCoordinates();
-    const source = resolveSourceForCoordinates(lat, lon);
-    if (source.provider === 'windguru') {
-      return { ...source, note: `📍 Cerca de ${source.spot.name} (a ${Math.round(source.distanceKm)} km) · Windguru` };
-    }
-    return { ...source, note: `📍 ${lat.toFixed(2)}, ${lon.toFixed(2)} · Open-Meteo (sin spot de Windguru cerca)` };
-  }
-  const spot = SPOTS.find(s => `spot:${s.id}` === choice) || SPOTS.find(s => s.id === DEFAULT_SPOT_ID);
-  return { provider: 'windguru', spot, distanceKm: 0, note: '' };
-}
-
-async function fetchHourly(source) {
-  if (source.provider === 'windguru') {
-    return cached(`windguru:${source.spot.windguruSpotId}`, () => fetchWindguru(source.spot.windguruSpotId));
-  }
-  const key = `openmeteo:${source.lat.toFixed(2)}:${source.lon.toFixed(2)}`;
-  return cached(key, () => fetchOpenMeteo(source.lat, source.lon));
+function sourceCacheKey(source) {
+  return source.provider === 'windguru'
+    ? `windguru:${source.spot.windguruSpotId}`
+    : `openmeteo:${source.lat.toFixed(2)}:${source.lon.toFixed(2)}`;
 }
 
 function renderForecast() {
@@ -90,6 +89,9 @@ function renderForecast() {
   const forecast = buildForecast(state.hourly, nowMs, state.days);
   state.forecast = forecast;
   renderAll(forecast, state.hourly, nowMs, state.days, state.latitude);
+  const note = sourceHorizonNote(forecast.daily.length, state.days, state.usedProvider);
+  $('range-note').textContent = note;
+  $('range-note').hidden = !note;
   drawOpenCharts();
 }
 
@@ -99,35 +101,54 @@ function drawOpenCharts() {
   if ($('wind-charts').open) renderWindChart(state.forecast.daily);
 }
 
-function describeSource(source) {
-  const base = source.provider === 'windguru' ? 'Windguru' : 'Open-Meteo';
-  $('source').textContent = `Datos: ${base}${source.provider === 'windguru' ? ' · nieve estimada' : ''}`;
+function describePlace(location) {
+  if (location.kind === 'geo') return { title: 'Mi ubicación', detail: 'Tu ubicación' };
+  const [, region = ''] = (location.label || '').split(' · ');
+  // Some provinces have very long official names; the country is enough then.
+  const detail = region.length > 40 ? region.split(', ').pop() : region;
+  return { title: location.name, detail };
 }
 
-async function load(choice, { fallbackOnGeoError = false } = {}) {
+function showLocationInfo(location, source, result) {
+  const { title, detail } = describePlace(location);
+  $('place-title').textContent = title;
+  const provider = describeProvider(source, result.usedProvider);
+  setNote([detail, provider].filter(Boolean).join(' · '));
+  const estimatesSnow = result.usedProvider !== 'openmeteo';
+  $('source').textContent = `Datos: ${provider}${estimatesSnow ? ' · nieve estimada' : ''}`;
+  showNotice(result.fallbackReason ? `${result.fallbackReason}: usamos ${provider}.` : '');
+}
+
+async function sourceFor(location, { fallbackOnGeoError }) {
+  try {
+    const coordinates = location.kind === 'geo' ? await getCurrentCoordinates() : undefined;
+    return { location, source: buildSource(location, coordinates, browserTimeZone()) };
+  } catch (error) {
+    if (!(error instanceof GeolocationError) || !fallbackOnGeoError) throw error;
+    // Location was denied or unavailable: keep the app useful with the default spot.
+    const fallback = defaultLocation();
+    showNotice(`${error.message} Mostramos ${fallback.name}.`);
+    return { location: fallback, source: buildSource(fallback, undefined, browserTimeZone()), keepNotice: true };
+  }
+}
+
+async function load(requested, { fallbackOnGeoError = false } = {}) {
   const loadId = ++state.loadId;
   setLoading(true);
   showNotice('');
   try {
-    let source;
-    try {
-      source = await resolveSource(choice);
-    } catch (error) {
-      if (!(error instanceof GeolocationError) || !fallbackOnGeoError) throw error;
-      // Location was denied or unavailable: keep the app useful with the default spot.
-      showNotice(`${error.message} Mostramos ${SPOTS.find(s => s.id === DEFAULT_SPOT_ID).name}.`);
-      choice = `spot:${DEFAULT_SPOT_ID}`;
-      source = await resolveSource(choice);
-    }
-    const hourly = await fetchHourly(source);
+    const { location, source, keepNotice } = await sourceFor(requested, { fallbackOnGeoError });
+    const result = await cached(sourceCacheKey(source), () => fetchForecastWithFallback(source));
     if (loadId !== state.loadId) return;
 
-    state.choice = choice;
-    state.hourly = hourly;
-    state.latitude = source.provider === 'windguru' ? source.spot.lat : source.lat;
-    $('location').value = choice;
-    setNote(source.note);
-    describeSource(source);
+    const geoNotice = keepNotice ? $('notice').textContent : '';
+    state.location = location;
+    state.hourly = result.hourly;
+    state.usedProvider = result.usedProvider;
+    state.latitude = source.lat;
+    showLocationInfo(location, source, result);
+    if (geoNotice) showNotice(`${geoNotice}${result.fallbackReason ? ` ${result.fallbackReason}.` : ''}`);
+    renderQuickPlaces();
     renderForecast();
     $('content').hidden = false;
   } catch (error) {
@@ -138,14 +159,26 @@ async function load(choice, { fallbackOnGeoError = false } = {}) {
   }
 }
 
+/** A deliberate choice by the user: remember it and load it. */
+function selectLocation(location) {
+  writeStorage(STORAGE_KEYS.location, JSON.stringify(location));
+  if (location.kind === 'place') {
+    state.recent = addRecentPlace(state.recent, location);
+    writeStorage(STORAGE_KEYS.recent, JSON.stringify(state.recent));
+  }
+  state.location = location;
+  renderQuickPlaces();
+  load(location, { fallbackOnGeoError: true });
+}
+
 function bindEvents() {
-  $('location').addEventListener('change', event => {
-    writeStorage(STORAGE_KEYS.location, event.target.value);
-    load(event.target.value, { fallbackOnGeoError: true });
-  });
-  $('locate').addEventListener('click', () => {
-    writeStorage(STORAGE_KEYS.location, GEO_CHOICE);
-    load(GEO_CHOICE);
+  $('locate').addEventListener('click', () => selectLocation(GEO_LOCATION));
+  createSearchBox({
+    input: $('place-search'),
+    list: $('place-results'),
+    search: searchPlaces,
+    isSearchable: isSearchableQuery,
+    onSelect: place => selectLocation(placeLocation(place))
   });
   $('theme-toggle').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -183,7 +216,6 @@ function syncDaysToggle() {
 function init() {
   $('footer-year').textContent = new Date().getFullYear();
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-  fillLocationSelect();
   renderLegend(refreshChartVisibility);
   renderWindLegend();
 
@@ -192,10 +224,12 @@ function init() {
   syncDaysToggle();
   bindEvents();
 
+  state.recent = parseRecentPlaces(readStorage(STORAGE_KEYS.recent));
+  renderQuickPlaces();
+
   // First visit: try the device location automatically; later visits keep the last choice.
-  const saved = readStorage(STORAGE_KEYS.location);
-  const choice = saved && (saved === GEO_CHOICE || SPOTS.some(s => `spot:${s.id}` === saved)) ? saved : GEO_CHOICE;
-  load(choice, { fallbackOnGeoError: true });
+  const saved = parseStoredLocation(readStorage(STORAGE_KEYS.location));
+  load(saved || GEO_LOCATION, { fallbackOnGeoError: true });
 }
 
 init();

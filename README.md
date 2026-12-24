@@ -7,7 +7,9 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 ## Características
 
 - **Mobile first:** pensado para el celular, sin scroll horizontal de página.
-- **Ubicación automática:** al entrar pide tu ubicación y usa el spot de Windguru más cercano (hasta 50 km). Si no hay ninguno, usa Open-Meteo con tus coordenadas. También podés elegir La Plata, Bariloche o Ingeniero Jacobacci. Si negás el permiso se muestra La Plata.
+- **Buscador de ciudades:** escribí cualquier ciudad del mundo (con sugerencias, Argentina primero) y se muestra su pronóstico. Debajo hay accesos rápidos: tu ubicación, La Plata, Bariloche, Ingeniero Jacobacci y tus últimas 5 búsquedas.
+- **Ubicación automática:** al entrar pide tu ubicación. Si negás el permiso se muestra La Plata.
+- **Fuentes con respaldo:** se usa Windguru si hay un spot a 30 km o menos; si no, Open-Meteo. Si una fuente falla, se prueba la siguiente (Windguru → Open-Meteo → MET Norway) y la página avisa cuál se usó.
 - **Ahora:** temperatura, sensación térmica, condición, viento, ráfagas, humedad y precipitación.
 - **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa emojis hasta que se agreguen imágenes en `assets/outfits/`.
 - **Nieve:** avisa si va a nevar, cuándo (día y franja horaria) y cuánto. Con Windguru es una estimación (lluvia con temperaturas cercanas a 0 °C); con Open-Meteo es el dato directo.
@@ -21,7 +23,10 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 
 - **Frontend:** HTML, CSS y JavaScript vanilla (módulos ES, sin build), con [Chart.js](https://www.chartjs.org/) y la fuente Fredoka cargados desde CDN.
 - **Backend local:** Node.js y Express, que actúa como proxy de Windguru para evitar el bloqueo por CORS.
-- **Fuentes de datos:** [Windguru](https://www.windguru.cz) (prioritaria) y [Open-Meteo](https://open-meteo.com) como respaldo, llamado directamente desde el navegador.
+- **Fuentes de datos:**
+  - [Windguru](https://www.windguru.cz) (prioritaria, vía el proxy local).
+  - [Open-Meteo](https://open-meteo.com) como respaldo y para buscar ciudades (geocodificación), llamado directamente desde el navegador. Su plan gratuito es solo para uso no comercial.
+  - [MET Norway](https://api.met.no) (yr.no) como reserva, vía el proxy local. Llega a ~10 días y no informa nieve directamente.
 
 ## Requisitos
 
@@ -41,6 +46,17 @@ Abrí `http://localhost:3000` en el navegador. Para usar otro puerto:
 PORT=8080 npm start
 ```
 
+### Variables de entorno
+
+| Variable | Descripción |
+|----------|-------------|
+| `PORT` | Puerto del servidor (3000 por defecto). |
+| `NUBIX_CONTACT` | Contacto (email o URL del proyecto) que se envía en el `User-Agent` a MET Norway, que lo exige. Sin esta variable `/api/metno` responde `503` y la reserva de MET Norway queda deshabilitada (las otras fuentes siguen funcionando). |
+
+```bash
+NUBIX_CONTACT="https://github.com/<usuario>/nubix" npm start
+```
+
 ## Scripts
 
 | Comando | Descripción |
@@ -55,6 +71,7 @@ PORT=8080 npm start
 | `GET /health` | Healthcheck para monitoreo o balanceadores. Responde `200` con `{ "status": "ok" }`. |
 | `GET /api/forecast` | Pronóstico por hora en JSON (`{ source, spotId, tz, hourly: [...] }`). Lo usa el frontend. |
 | `GET /api/windguru` | Pronóstico agregado por día en texto plano (ver más abajo). Se mantiene por compatibilidad. |
+| `GET /api/metno?lat=&lon=` | Proxy de MET Norway (`locationforecast/2.0/complete`) con caché de al menos 10 minutos. `400` si `lat`/`lon` no son válidos, `503` si falta `NUBIX_CONTACT`, `502` si MET Norway falla. |
 
 Cualquier otra ruta sirve archivos estáticos de la raíz del proyecto o, en su defecto, `index.html`.
 
@@ -81,7 +98,13 @@ Ejemplo: `http://localhost:3000/api/windguru?spotId=58361`
 
 Cada entrada de `hourly` tiene: `iso` (con offset), `tempC`, `rh`, `cloudPct`, `precipMm` (acumulado del paso), `stepHours` (1 o 3), `windKmh`, `gustKmh` y `windDirDeg`.
 
-Agregar spots: Windguru no ofrece búsqueda por coordenadas, así que cada spot nuevo se agrega a mano en `js/spots.js` con su ID de windguru.cz.
+Agregar spots: Windguru no ofrece búsqueda por nombre ni por coordenadas, así que cada spot nuevo se agrega a mano en `js/spots.js`. El ID está en la URL del spot (`https://www.windguru.cz/<ID>`); para generar la entrada lista para pegar:
+
+```bash
+node scripts/windguru-spot.js 64141
+```
+
+(usa un endpoint no documentado de Windguru, solo para mantenimiento).
 
 ## Servicio Windguru (`services/windguru.js`)
 
@@ -108,17 +131,25 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 ├── css/              # Tokens (paleta del logo) y estilos
 ├── js/               # Frontend (módulos ES)
 │   ├── main.js       # Estado y orquestación
-│   ├── providers/    # Windguru y Open-Meteo -> modelo horario común
+│   ├── providers/    # Windguru, Open-Meteo y MET Norway -> modelo horario común + cadena de respaldo
+│   ├── geocoding.js  # Búsqueda de ciudades (Open-Meteo)
+│   ├── search-box.js # Autocompletado accesible
+│   ├── location-store.js, source.js, timezone.js
 │   ├── forecast.js   # Ahora, próximas horas y resumen diario
 │   ├── snow.js       # Detección de nevadas
 │   ├── outfit.js     # Reglas de sugerencia de atuendo
 │   ├── spots.js      # Spots de Windguru y spot más cercano
 │   └── render.js, chart.js, format.js, weather.js, geolocation.js
+├── scripts/
+│   └── windguru-spot.js  # Alta de spots de Windguru
 ├── services/
-│   └── windguru.js   # Fetch, parseo, agregación y caché de Windguru
+│   ├── windguru.js   # Fetch, parseo, agregación y caché de Windguru
+│   └── metno.js      # Proxy y caché de MET Norway
 ├── test/
 │   ├── windguru.test.js
-│   └── frontend-logic.test.js
+│   ├── frontend-logic.test.js
+│   ├── city-search.test.js
+│   └── server.test.js
 ├── index.html        # Estructura de la página
 ├── server.js         # Rutas (health, API, estáticos) y arranque
 ├── package.json
@@ -131,7 +162,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 npm test
 ```
 
-Cubren el servicio de Windguru (conversión de viento, parseo, agregación por día y por hora, texto sintético y `getForecastText`) y la lógica del frontend (spot más cercano, nieve, atuendo, pronóstico diario y normalización de proveedores).
+Cubren el servicio de Windguru (conversión de viento, parseo, agregación por día y por hora, texto sintético y `getForecastText`) la lógica del frontend (spot más cercano, nieve, atuendo, pronóstico diario, normalización de proveedores, geocodificación, ubicaciones guardadas y cadena de respaldo) y el servidor (rutas y proxy de MET Norway).
 
 > El test de `getForecastText` consulta la API real de Windguru (spot La Plata), por lo que requiere conexión a internet.
 
@@ -139,6 +170,7 @@ Cubren el servicio de Windguru (conversión de viento, parseo, agregación por d
 
 | Problema | Solución |
 |----------|----------|
+| Aparece "Windguru no respondió" | Es el respaldo funcionando: se muestra otra fuente. Revisá que el servidor esté en marcha y probá `http://localhost:3000/api/windguru?spotId=58361`. |
 | No carga Windguru | Verificá que el servidor esté en marcha (`npm start`) y probá `http://localhost:3000/api/windguru?spotId=58361`. |
 | Puerto en uso | Definí otra `PORT` antes de ejecutar `npm start`, o liberá el puerto con `kill $(lsof -t -i:3000)`. |
 | No se ven los cambios | Hacé una recarga forzada en el navegador (Cmd+Shift+R / Ctrl+F5). |

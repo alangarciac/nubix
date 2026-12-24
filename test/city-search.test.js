@@ -234,3 +234,54 @@ describe('services/metno', () => {
     await assert.rejects(service.getForecast('1', '2'), /429/);
   });
 });
+
+describe('source', () => {
+  it('un spot conocido usa Windguru y conserva sus coordenadas para el respaldo', async () => {
+    const { buildSource } = await load('source');
+    const { SPOTS } = await load('spots');
+    const bariloche = SPOTS.find(s => s.id === 'bariloche');
+    const source = buildSource({ kind: 'spot', ...bariloche }, undefined, 'UTC');
+    assert.strictEqual(source.provider, 'windguru');
+    assert.strictEqual(source.lat, bariloche.lat);
+    assert.strictEqual(source.timezone, 'America/Argentina/Buenos_Aires');
+  });
+  it('una ciudad lejana de los spots usa Open-Meteo con su propia zona horaria', async () => {
+    const { buildSource } = await load('source');
+    const source = buildSource({ kind: 'place', name: 'Madrid', lat: 40.4, lon: -3.7, timezone: 'Europe/Madrid' }, undefined, 'UTC');
+    assert.deepStrictEqual(source, { provider: 'openmeteo', lat: 40.4, lon: -3.7, timezone: 'Europe/Madrid' });
+  });
+  it('la ubicación del dispositivo usa las coordenadas recibidas y la zona del navegador', async () => {
+    const { buildSource } = await load('source');
+    const source = buildSource({ kind: 'geo' }, { lat: -32.89, lon: -68.84 }, 'America/Argentina/Mendoza');
+    assert.strictEqual(source.provider, 'openmeteo');
+    assert.strictEqual(source.timezone, 'America/Argentina/Mendoza');
+  });
+  it('describe la fuente usada y avisa cuando llega a menos días', async () => {
+    const { describeProvider, sourceHorizonNote } = await load('source');
+    const source = { provider: 'windguru', spot: { name: 'Bariloche' }, distanceKm: 12.4 };
+    assert.strictEqual(describeProvider(source, 'windguru'), 'Windguru · spot Bariloche (a 12 km)');
+    assert.strictEqual(describeProvider({ ...source, distanceKm: 0 }, 'windguru'), 'Windguru · spot Bariloche');
+    assert.strictEqual(describeProvider(source, 'metno'), 'MET Norway (reserva)');
+    assert.strictEqual(sourceHorizonNote(10, 14, 'metno'), 'MET Norway llega a 10 días.');
+    assert.strictEqual(sourceHorizonNote(14, 14, 'windguru'), '');
+  });
+});
+
+describe('scripts/windguru-spot', () => {
+  const { formatSpotEntry, slugify } = require('../scripts/windguru-spot.js');
+  const payload = { spots: { 64141: { spotname: "Bariloche", lat: -41.1281, lon: -71.348028, tzid: 'America/Argentina/Mendoza' } } };
+
+  it('arma la entrada lista para pegar en js/spots.js', () => {
+    assert.strictEqual(
+      formatSpotEntry(payload, '64141'),
+      "  { id: 'bariloche', name: 'Bariloche', lat: -41.1281, lon: -71.348028, windguruSpotId: '64141', timezone: 'America/Argentina/Mendoza' }"
+    );
+  });
+  it('falla con un mensaje claro si el spot no existe', () => {
+    assert.throws(() => formatSpotEntry({ spots: {} }, '1'), /does not know spot 1/);
+    assert.throws(() => formatSpotEntry(null, '1'), /does not know spot 1/);
+  });
+  it('slugify quita tildes y símbolos', () => {
+    assert.strictEqual(slugify('San Martín de los Andes!'), 'san-martin-de-los-andes');
+  });
+});
