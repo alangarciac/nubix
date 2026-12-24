@@ -349,3 +349,24 @@ describe('outfit images', () => {
     }
   });
 });
+
+describe('assets referenciados', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+
+  it('todo assets/*.png escrito literalmente en index.html, css y js existe', () => {
+    const sources = ['index.html', ...['css', 'js'].flatMap(dir =>
+      fs.readdirSync(path.join(root, dir), { recursive: true })
+        .filter(name => /\.(css|js)$/.test(name))
+        .map(name => path.join(dir, name)))];
+    const missing = [];
+    for (const file of sources) {
+      const text = fs.readFileSync(path.join(root, file), 'utf8');
+      for (const [, ref] of text.matchAll(/(assets\/[\w\-/]+\.png)(?![\w$])/g)) {
+        if (!fs.existsSync(path.join(root, ref))) missing.push(`${file}: ${ref}`);
+      }
+    }
+    assert.deepStrictEqual(missing, []);
+  });
+});

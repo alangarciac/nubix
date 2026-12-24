@@ -54,7 +54,7 @@ describe('server', () => {
   it('sirve index.html con los módulos del frontend', async () => {
     const html = await (await fetch(`${BASE}/`)).text();
     assert.match(html, /<script type="module" src="js\/main\.js">/);
-    for (const asset of ['/js/main.js', '/js/providers/windguru.js', '/css/app.css', '/css/tokens.css', '/assets/brand/logo-on-dark.png', '/assets/brand/logo-on-light.png', '/assets/brand/favicon-32.png', '/assets/outfits/campera.png', '/assets/weather/clear.png']) {
+    for (const asset of ['/js/main.js', '/js/providers/windguru.js', '/css/app.css', '/css/tokens.css', '/assets/brand/logo-on-dark.png', '/assets/brand/logo-on-light.png', '/assets/brand/favicon-32.png', '/assets/outfits/campera.png', '/assets/weather/clear.png', '/assets/ui/location.png', '/assets/ui/theme-toggle.png']) {
       const res = await fetch(`${BASE}${asset}`);
       assert.strictEqual(res.status, 200, asset);
     }

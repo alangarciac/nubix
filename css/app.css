@@ -31,6 +31,10 @@ button { cursor: pointer; }
   background: var(--surface); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
 }
 .icon-button:hover { background: var(--surface-raised); }
+.btn-icon { width: 30px; height: 30px; object-fit: contain; display: block; }
+.theme-icon { transition: transform 0.4s ease; }
+:root[data-theme="light"] .theme-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .theme-icon { transition: none; } }
 .place-title { font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
 .location-note { font-size: 13px; color: var(--text-muted); margin-top: calc(var(--space-2) * -1); }
 
@@ -59,6 +63,8 @@ button { cursor: pointer; }
   flex: 0 0 auto; min-height: 38px; padding: 0 var(--space-3); border-radius: var(--radius-pill);
   border: 1px solid var(--border); background: var(--surface); font-size: 14px; white-space: nowrap;
 }
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); }
+.chip-pin { width: 18px; height: 18px; object-fit: contain; }
 .chip[aria-pressed="true"] { background: var(--sage); color: var(--sage-ink); border-color: transparent; font-weight: 600; }
 .range-note { font-size: 13px; color: var(--text-muted); margin: calc(var(--space-2) * -1) 0 var(--space-3); }
 

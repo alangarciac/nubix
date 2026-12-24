@@ -3,6 +3,7 @@
 ```
 assets/
 ├── brand/     Logos, mascota, monogramas y favicons
+├── ui/        Iconos de la interfaz: location.png (ubicación) y theme-toggle.png (modo claro/oscuro), 128 px
 ├── outfits/   Iconos de "Qué ponerse" (<clave>.png, 256 px)
 └── weather/   Iconos del clima (<clave>.png, 320 px)
 ```
@@ -17,7 +18,7 @@ assets/
 | `monogram-on-dark.png`, `monogram-on-light.png` | La "N" suelta para fondos oscuros y claros (todavía sin usar en el sitio). |
 | `favicon-32.png`, `favicon-16.png` | Iconos de la pestaña del navegador. |
 
-## outfits/ y weather/
+## ui/ , outfits/ y weather/
 
 Son las versiones livianas que carga el sitio. Los nombres son las claves del código
 (`js/outfit-assets.js` y `js/weather.js`); si falta una imagen se muestra un emoji.
@@ -30,6 +31,7 @@ visual de cada icono y lo centra):
 ```bash
 uv run scripts/optimize-icons.py <carpeta-con-originales> assets/outfits
 uv run scripts/optimize-icons.py <carpeta-con-originales> assets/weather --size 320
+uv run scripts/optimize-icons.py <carpeta-con-originales> assets/ui --size 128
 ```
 
 Claves de atuendos: `abrigo-pesado`, `campera`, `buzo`, `remera`, `short`, `gorro-guantes`,

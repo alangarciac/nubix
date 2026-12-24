@@ -62,7 +62,16 @@ function renderQuickPlaces() {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
-    chip.textContent = location.kind === 'geo' ? '📍 Mi ubicación' : location.name;
+    if (location.kind === 'geo') {
+      const icon = document.createElement('img');
+      icon.className = 'chip-pin';
+      icon.src = 'assets/ui/location.png';
+      icon.alt = '';
+      icon.width = icon.height = 128;
+      chip.append(icon, 'Mi ubicación');
+    } else {
+      chip.textContent = location.name;
+    }
     chip.setAttribute('aria-pressed', String(locationKey(location) === activeKey));
     chip.addEventListener('click', () => selectLocation(location));
     return chip;

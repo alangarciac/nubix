@@ -128,6 +128,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 .
 ├── assets/           # Ver assets/README.md
 │   ├── brand/        # Logos, mascota y favicons
+│   ├── ui/           # Iconos de la interfaz (ubicación, modo claro/oscuro)
 │   ├── outfits/      # Iconos de atuendos (<clave>.png)
 │   └── weather/      # Iconos del clima (<clave>.png)
 ├── css/              # Tokens (paleta del logo) y estilos
