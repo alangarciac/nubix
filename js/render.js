@@ -1,7 +1,7 @@
 import { conditionsFor } from './forecast.js';
 import { suggestOutfit } from './outfit.js';
 import { outfitAsset } from './outfit-assets.js';
-import { summarizeSnow, isWinterMonth, precipRateMmPerHour } from './snow.js';
+import { summarizeSnow, isWinterAt, precipRateMmPerHour } from './snow.js';
 import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -59,22 +59,21 @@ function windowLabel(window, todayKey) {
   return `${day} · ${hourLabel(startHour)} a ${hourLabel(endHour)}`;
 }
 
-export function renderSnow({ current }, hourly, nowMs, totalDays) {
+export function renderSnow({ current }, hourly, nowMs, totalDays, latitude) {
   const card = $('snow-card');
+  // Snow information only makes sense in the location's winter months.
+  card.hidden = !isWinterAt(current.dateKey, latitude);
+  if (card.hidden) return;
+
   const summary = summarizeSnow(hourly, nowMs);
   const todayKey = current.dateKey;
-  const quiet = !summary.next && !isWinterMonth();
-  card.classList.toggle('is-quiet', quiet);
 
   if (!summary.next) {
-    $('snow').innerHTML = quiet
-      ? `<p>❄️ Sin nevadas previstas en los próximos ${totalDays} días.</p>`
-      : `<p class="snow-headline">Sin nevadas previstas</p><p class="hero-feels">No se espera nieve en los próximos ${totalDays} días.</p>`;
-    $('snow-title').hidden = quiet;
+    $('snow').innerHTML = `<p class="snow-headline">Sin nevadas previstas</p>
+      <p class="hero-feels">No se espera nieve en los próximos ${totalDays} días.</p>`;
     return;
   }
 
-  $('snow-title').hidden = false;
   const headline = summary.isSnowingNow
     ? '❄️ Está nevando ahora'
     : `❄️ Nieva ${relativeDay(summary.next.startIso.slice(0, 10), todayKey).toLowerCase()}`;
@@ -132,13 +131,13 @@ export function renderDaily({ daily, current }) {
   }).join('');
 }
 
-export function renderAll(forecast, hourly, nowMs, days) {
+export function renderAll(forecast, hourly, nowMs, days, latitude) {
   // Snow must respect the selected range (7 vs 14 days), like the daily list does.
   const lastDateKey = forecast.daily.length ? forecast.daily[forecast.daily.length - 1].dateKey : null;
   const inRange = lastDateKey ? hourly.filter(entry => entry.dateKey <= lastDateKey) : hourly;
   renderHero(forecast);
   renderOutfit(forecast);
-  renderSnow(forecast, inRange, nowMs, forecast.daily.length || days);
+  renderSnow(forecast, inRange, nowMs, forecast.daily.length || days, latitude);
   renderHourly(forecast);
   renderDaily(forecast);
 }

@@ -73,6 +73,21 @@ describe('snow', () => {
   });
 });
 
+describe('winter detection', () => {
+  it('hemisferio sur: invierno de junio a septiembre', async () => {
+    const { isWinterAt } = await load('snow');
+    const bariloche = -41.13;
+    for (const m of ['06', '07', '08', '09']) assert.strictEqual(isWinterAt(`2026-${m}-15`, bariloche), true, m);
+    for (const m of ['10', '11', '12', '01', '03', '05']) assert.strictEqual(isWinterAt(`2026-${m}-15`, bariloche), false, m);
+  });
+  it('hemisferio norte: invierno de diciembre a marzo', async () => {
+    const { isWinterAt } = await load('snow');
+    assert.strictEqual(isWinterAt('2026-12-24', 40.4), true);
+    assert.strictEqual(isWinterAt('2027-02-01', 40.4), true);
+    assert.strictEqual(isWinterAt('2026-07-10', 40.4), false);
+  });
+});
+
 describe('outfit', () => {
   it('feelsLike aplica wind chill solo con frío y viento', async () => {
     const { feelsLike } = await load('outfit');

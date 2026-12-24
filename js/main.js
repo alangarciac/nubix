@@ -13,7 +13,7 @@ const STORAGE_KEYS = { location: 'nubix.location', theme: 'theme', days: 'nubix.
 
 const $ = id => document.getElementById(id);
 const hourlyCache = new Map();
-const state = { choice: null, days: 14, hourly: null, forecast: null, loadId: 0 };
+const state = { choice: null, days: 14, hourly: null, forecast: null, latitude: null, loadId: 0 };
 
 function readStorage(key) {
   try { return localStorage.getItem(key); } catch (error) { return null; }
@@ -88,7 +88,7 @@ function renderForecast() {
   const nowMs = Date.now();
   const forecast = buildForecast(state.hourly, nowMs, state.days);
   state.forecast = forecast;
-  renderAll(forecast, state.hourly, nowMs, state.days);
+  renderAll(forecast, state.hourly, nowMs, state.days, state.latitude);
   if ($('charts').open) renderChart(forecast.daily, shortDay);
 }
 
@@ -117,6 +117,7 @@ async function load(choice, { fallbackOnGeoError = false } = {}) {
 
     state.choice = choice;
     state.hourly = hourly;
+    state.latitude = source.provider === 'windguru' ? source.spot.lat : source.lat;
     $('location').value = choice;
     setNote(source.note);
     describeSource(source);

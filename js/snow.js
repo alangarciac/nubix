@@ -6,7 +6,10 @@ const FREEZING_THRESHOLD_C = 1;
 const MIN_PRECIP_MM_PER_HOUR = 0.1;
 const MIN_SNOWFALL_CM_PER_HOUR = 0.05;
 const MAX_GAP_HOURS = 3;
-const WINTER_MONTHS = [5, 6, 7, 8]; // Jun-Sep, zero-based
+// Zero-based months. Winter is Jun-Sep in the southern hemisphere and
+// Dec-Mar in the northern one.
+const WINTER_MONTHS_SOUTH = [5, 6, 7, 8];
+const WINTER_MONTHS_NORTH = [11, 0, 1, 2];
 
 export function precipRateMmPerHour(entry) {
   return entry.precipMm / (entry.stepHours || 1);
@@ -79,6 +82,9 @@ export function summarizeSnow(hourly, nowMs) {
   };
 }
 
-export function isWinterMonth(date = new Date()) {
-  return WINTER_MONTHS.includes(date.getMonth());
+/** True when `dateKey` (YYYY-MM-DD, the location's local date) is winter at `latitude`. */
+export function isWinterAt(dateKey, latitude) {
+  const month = Number(dateKey.slice(5, 7)) - 1;
+  const months = latitude < 0 ? WINTER_MONTHS_SOUTH : WINTER_MONTHS_NORTH;
+  return months.includes(month);
 }
