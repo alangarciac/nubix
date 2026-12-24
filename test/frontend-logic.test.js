@@ -164,3 +164,91 @@ describe('providers', () => {
     assert.strictEqual(entry.isDay, false);
   });
 });
+
+describe('weather', () => {
+  it('clasifica condiciones por prioridad: nieve > lluvia > viento > nubes', async () => {
+    const { classifyConditions } = await load('weather');
+    const base = { cloudPct: 10, precipRate: 0, snowCm: 0, windKmh: 5, isDay: true };
+    assert.strictEqual(classifyConditions(base).key, 'clear');
+    assert.strictEqual(classifyConditions({ ...base, cloudPct: 60 }).key, 'partly');
+    assert.strictEqual(classifyConditions({ ...base, cloudPct: 95 }).key, 'cloudy');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 0.2 }).key, 'drizzle');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 1 }).key, 'rain');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 5 }).key, 'heavyRain');
+    assert.strictEqual(classifyConditions({ ...base, windKmh: 60 }).key, 'windy');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 1, snowCm: 1 }).key, 'heavySnow');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 0.3, snowCm: 1, windKmh: 80 }).key, 'snow');
+  });
+  it('usa icono nocturno cuando no es de día', async () => {
+    const { classifyConditions } = await load('weather');
+    const night = classifyConditions({ cloudPct: 0, precipRate: 0, snowCm: 0, windKmh: 0, isDay: false });
+    assert.strictEqual(night.emoji, '🌙');
+  });
+  it('compassLabel normaliza grados y maneja valores inválidos', async () => {
+    const { compassLabel } = await load('weather');
+    assert.strictEqual(compassLabel(0), 'N');
+    assert.strictEqual(compassLabel(360), 'N');
+    assert.strictEqual(compassLabel(-90), 'O');
+    assert.strictEqual(compassLabel(293), 'ONO');
+    assert.strictEqual(compassLabel(null), '--');
+  });
+});
+
+describe('format', () => {
+  it('relativeDay devuelve Hoy/Mañana y cruza fin de mes', async () => {
+    const { relativeDay, shiftDateKey } = await load('format');
+    assert.strictEqual(relativeDay('2026-12-31', '2026-12-31'), 'Hoy');
+    assert.strictEqual(relativeDay('2027-01-01', '2026-12-31'), 'Mañana');
+    assert.strictEqual(shiftDateKey('2026-12-31', 1), '2027-01-01');
+    assert.match(relativeDay('2027-01-03', '2026-12-31'), /^[A-Za-zÁÉÍÓÚáéíóú]{3} 3$/);
+  });
+  it('formatea horas, grados, viento y cantidades', async () => {
+    const { hourLabel, degrees, windText, amount } = await load('format');
+    assert.strictEqual(hourLabel(3), '03h');
+    assert.strictEqual(hourLabel(24), '00h');
+    assert.strictEqual(degrees(-2.6), '-3°');
+    assert.strictEqual(degrees(null), '--');
+    assert.strictEqual(windText(18.4, 270), '18 km/h O');
+    assert.strictEqual(windText(null, 0), '--');
+    assert.strictEqual(amount(1.25, 'mm'), '1,3 mm');
+  });
+});
+
+describe('forecast (integración del modelo)', () => {
+  const day = (dateKey, hours, overrides = () => ({})) => hours.map(h => hour(h, {
+    dateKey,
+    iso: `${dateKey}T${String(h).padStart(2, '0')}:00-03:00`,
+    ts: Date.parse(`${dateKey}T${String(h).padStart(2, '0')}:00:00-03:00`),
+    ...overrides(h)
+  }));
+
+  it('buildForecast arma ahora, próximas horas, días y avisos del resto del día', async () => {
+    const { buildForecast } = await load('forecast');
+    const hourly = [
+      ...day('2026-07-10', [8, 12, 16, 20], h => (h === 16 ? { precipMm: 2, tempC: 4 } : { tempC: 10 })),
+      ...day('2026-07-11', [8, 12], () => ({ tempC: 6 }))
+    ];
+    const now = Date.parse('2026-07-10T12:30:00-03:00');
+    const forecast = buildForecast(hourly, now, 7);
+    assert.strictEqual(forecast.current.localHour, 12);
+    assert.strictEqual(forecast.later.rainLater, true);
+    assert.strictEqual(forecast.later.snowLater, false);
+    assert.deepStrictEqual(forecast.daily.map(d => d.dateKey), ['2026-07-10', '2026-07-11']);
+    assert.ok(forecast.upcoming.every(e => e.ts >= now - 3600000));
+  });
+  it('buildForecast falla de forma explícita sin datos', async () => {
+    const { buildForecast } = await load('forecast');
+    assert.throws(() => buildForecast([], Date.now(), 7), /no tiene datos/);
+  });
+  it('summarizeDay marca viento fuerte aunque el promedio sea bajo', async () => {
+    const { summarizeDay } = await load('forecast');
+    const result = summarizeDay('2026-07-10', [hour(10, { windKmh: 5 }), hour(14, { windKmh: 70 })]);
+    assert.strictEqual(result.conditions.key, 'windy');
+  });
+  it('summarizeSnow ignora nevadas ya terminadas y detecta la que está en curso', async () => {
+    const { summarizeSnow } = await load('snow');
+    const series = [hour(2, { snowCm: 1 }), hour(3, { snowCm: 1 })];
+    assert.strictEqual(summarizeSnow(series, series[1].ts + 2 * 3600000).next, null);
+    assert.strictEqual(summarizeSnow(series, series[1].ts + 600000).isSnowingNow, true);
+  });
+});

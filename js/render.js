@@ -59,7 +59,7 @@ function windowLabel(window, todayKey) {
   return `${day} · ${hourLabel(startHour)} a ${hourLabel(endHour)}`;
 }
 
-export function renderSnow({ current, upcoming }, hourly, nowMs, totalDays) {
+export function renderSnow({ current }, hourly, nowMs, totalDays) {
   const card = $('snow-card');
   const summary = summarizeSnow(hourly, nowMs);
   const todayKey = current.dateKey;
@@ -133,9 +133,12 @@ export function renderDaily({ daily, current }) {
 }
 
 export function renderAll(forecast, hourly, nowMs, days) {
+  // Snow must respect the selected range (7 vs 14 days), like the daily list does.
+  const lastDateKey = forecast.daily.length ? forecast.daily[forecast.daily.length - 1].dateKey : null;
+  const inRange = lastDateKey ? hourly.filter(entry => entry.dateKey <= lastDateKey) : hourly;
   renderHero(forecast);
   renderOutfit(forecast);
-  renderSnow(forecast, hourly, nowMs, forecast.daily.length || days);
+  renderSnow(forecast, inRange, nowMs, forecast.daily.length || days);
   renderHourly(forecast);
   renderDaily(forecast);
 }
