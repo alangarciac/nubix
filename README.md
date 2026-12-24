@@ -1,4 +1,9 @@
-<p align="left"><img src="assets/brand/logo-on-dark-animated.gif" alt="Nubix" width="320"></p>
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-on-dark-animated.gif">
+    <img src="assets/brand/logo-on-light-animated.gif" alt="Nubix" width="320">
+  </picture>
+</p>
 
 Lightweight weather dashboard with 7- and 14-day forecasts. Vanilla HTML/CSS/JavaScript frontend backed by a minimal Node/Express proxy.
 

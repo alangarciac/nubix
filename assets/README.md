@@ -16,9 +16,8 @@ assets/
 
 | Archivo | Uso |
 |---------|-----|
-| `logo-on-dark.png` | Logo claro: header de la app en modo oscuro. |
-| `logo-on-dark-animated.gif` | Logo claro animado (encabezado del README). |
-| `logo-on-light.png` | Logo gris: header en modo claro. |
+| `logo-on-dark-animated.gif` | Logo claro animado: header en modo oscuro y README en tema oscuro. |
+| `logo-on-light-animated.gif` | Logo gris animado: header en modo claro y README en tema claro. |
 | `mascot.gif` | Nube sonriente animada (pie del README). |
 | `favicon-32.png`, `favicon-16.png` | Iconos de la pestaña del navegador. |
 
