@@ -1,0 +1,141 @@
+import { conditionsFor } from './forecast.js';
+import { suggestOutfit } from './outfit.js';
+import { outfitAsset } from './outfit-assets.js';
+import { summarizeSnow, isWinterMonth, precipRateMmPerHour } from './snow.js';
+import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './format.js';
+
+const $ = id => document.getElementById(id);
+
+function stat(label, value) {
+  return `<div class="stat"><span class="stat-label">${label}</span><span class="stat-value">${value}</span></div>`;
+}
+
+export function renderHero({ current, currentConditions }) {
+  const feelsDiffers = Number.isFinite(current.feelsC) && Math.abs(current.feelsC - current.tempC) >= 1;
+  const rate = precipRateMmPerHour(current);
+  $('hero').innerHTML = `
+    <div>
+      <div class="hero-temp" aria-label="${Math.round(current.tempC)} grados">${Math.round(current.tempC)}<sup>°C</sup></div>
+      <div class="hero-condition">${currentConditions.label}</div>
+      ${feelsDiffers ? `<div class="hero-feels">Sensación térmica ${degrees(current.feelsC)}</div>` : ''}
+    </div>
+    <div class="hero-emoji" role="img" aria-label="${currentConditions.label}">${currentConditions.emoji}</div>
+    <div class="stats">
+      ${stat('Viento', windText(current.windKmh, current.windDirDeg))}
+      ${stat('Ráfagas', Number.isFinite(current.gustKmh) ? `${Math.round(current.gustKmh)} km/h` : '--')}
+      ${stat('Humedad', Number.isFinite(current.rh) ? `${Math.round(current.rh)}%` : '--')}
+      ${stat(current.snowCm > 0 ? 'Nieve' : 'Lluvia', rate > 0 ? amount(current.snowCm > 0 ? current.snowCm : current.precipMm, current.snowCm > 0 ? 'cm' : 'mm') : 'Sin precip.')}
+    </div>`;
+}
+
+function outfitIcon(key) {
+  const asset = outfitAsset(key);
+  // The image is optional: if the file is missing, the emoji stays visible.
+  return `<div class="outfit-item">
+    <div class="outfit-icon" role="img" aria-label="${asset.label}"><span>${asset.emoji}</span><img src="${asset.img}" alt="" hidden onload="this.hidden=false;this.previousElementSibling.hidden=true" onerror="this.remove()"></div>
+    <span>${asset.label}</span>
+  </div>`;
+}
+
+export function renderOutfit({ current, later }) {
+  const result = suggestOutfit({
+    tempC: current.tempC,
+    windKmh: current.windKmh,
+    precipMm: precipRateMmPerHour(current),
+    snowCm: current.snowCm || 0,
+    cloudPct: current.cloudPct,
+    isDay: current.isDay
+  }, later);
+  $('outfit').innerHTML = `
+    <div class="outfit-items">${result.items.map(outfitIcon).join('')}</div>
+    <p class="outfit-headline">${result.headline}</p>
+    ${result.tips.length ? `<ul class="tips">${result.tips.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}`;
+}
+
+function windowLabel(window, todayKey) {
+  const day = relativeDay(window.startIso.slice(0, 10), todayKey);
+  const startHour = Number(window.startIso.slice(11, 13));
+  const endHour = Number(window.endIso.slice(11, 13)) + window.endStepHours;
+  return `${day} · ${hourLabel(startHour)} a ${hourLabel(endHour)}`;
+}
+
+export function renderSnow({ current, upcoming }, hourly, nowMs, totalDays) {
+  const card = $('snow-card');
+  const summary = summarizeSnow(hourly, nowMs);
+  const todayKey = current.dateKey;
+  const quiet = !summary.next && !isWinterMonth();
+  card.classList.toggle('is-quiet', quiet);
+
+  if (!summary.next) {
+    $('snow').innerHTML = quiet
+      ? `<p>❄️ Sin nevadas previstas en los próximos ${totalDays} días.</p>`
+      : `<p class="snow-headline">Sin nevadas previstas</p><p class="hero-feels">No se espera nieve en los próximos ${totalDays} días.</p>`;
+    $('snow-title').hidden = quiet;
+    return;
+  }
+
+  $('snow-title').hidden = false;
+  const headline = summary.isSnowingNow
+    ? '❄️ Está nevando ahora'
+    : `❄️ Nieva ${relativeDay(summary.next.startIso.slice(0, 10), todayKey).toLowerCase()}`;
+  const windows = summary.windows.slice(0, 4);
+  $('snow').innerHTML = `
+    <p class="snow-headline">${headline}</p>
+    <p class="hero-feels">Acumulado previsto: ${summary.estimated ? '~' : ''}${amount(summary.totalCm, 'cm')}</p>
+    <ul class="snow-list">
+      ${windows.map(w => `<li><span>${windowLabel(w, todayKey)}</span><strong>${w.estimated ? '~' : ''}${amount(w.totalCm, 'cm')}</strong></li>`).join('')}
+    </ul>
+    ${summary.estimated ? '<p class="estimate-tag">Estimado a partir de lluvia con temperaturas cercanas a 0 °C.</p>' : ''}`;
+}
+
+export function renderHourly({ upcoming, current }) {
+  $('hourly').innerHTML = upcoming.map(entry => {
+    const conditions = conditionsFor(entry);
+    const snowing = entry.snowCm > 0;
+    const precipText = snowing
+      ? `${amount(entry.snowCm, 'cm')}`
+      : entry.precipMm > 0 ? `${amount(entry.precipMm, 'mm')}` : '';
+    const isNow = entry.ts === current.ts;
+    return `<div class="hour${isNow ? ' is-now' : ''}">
+      <span class="hour-time">${isNow ? 'Ahora' : hourLabel(entry.localHour)}</span>
+      <span class="hour-emoji" role="img" aria-label="${conditions.label}">${conditions.emoji}</span>
+      <span class="hour-temp">${degrees(entry.tempC)}</span>
+      <span class="hour-precip${snowing ? ' is-snow' : ''}">${precipText}</span>
+    </div>`;
+  }).join('');
+}
+
+export function renderDaily({ daily, current }) {
+  const lows = daily.map(d => d.minC).filter(Number.isFinite);
+  const highs = daily.map(d => d.maxC).filter(Number.isFinite);
+  const lowest = Math.min(...lows);
+  const span = Math.max(1, Math.max(...highs) - lowest);
+
+  $('daily').innerHTML = daily.map(day => {
+    const left = ((day.minC - lowest) / span) * 100;
+    const width = Math.max(6, ((day.maxC - day.minC) / span) * 100);
+    const chips = [];
+    if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">❄️ ${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
+    if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">💧 ${amount(day.precipMm, 'mm')}</span>`);
+    chips.push(`<span>💨 ${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
+    if (Number.isFinite(day.gustMaxKmh) && day.gustMaxKmh >= 50) chips.push(`<span>Ráfagas ${day.gustMaxKmh} km/h</span>`);
+    return `<li class="day${day.dateKey === current.dateKey ? ' is-today' : ''}">
+      <span class="day-name">${relativeDay(day.dateKey, current.dateKey)}${day.dateKey === current.dateKey || relativeDay(day.dateKey, current.dateKey) === 'Mañana' ? `<small>${shortDay(day.dateKey)}</small>` : ''}</span>
+      <span class="day-emoji" role="img" aria-label="${day.conditions.label}">${day.conditions.emoji}</span>
+      <div class="range">
+        <span class="min">${degrees(day.minC)}</span>
+        <div class="range-bar"><span class="range-fill" style="left:${left}%;width:${Math.min(width, 100 - left)}%"></span></div>
+        <span class="max">${degrees(day.maxC)}</span>
+      </div>
+      <div class="day-meta">${chips.join('')}</div>
+    </li>`;
+  }).join('');
+}
+
+export function renderAll(forecast, hourly, nowMs, days) {
+  renderHero(forecast);
+  renderOutfit(forecast);
+  renderSnow(forecast, hourly, nowMs, forecast.daily.length || days);
+  renderHourly(forecast);
+  renderDaily(forecast);
+}

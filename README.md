@@ -6,23 +6,22 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 
 ## Características
 
-- **Ubicaciones:** La Plata (por defecto), Bariloche e Ingeniero Jacobacci.
-- **Rango configurable:** 7 o 14 días (14 por defecto).
-- **Pronóstico por día:** icono del tiempo, descripción corta y fecha. El día actual aparece resaltado.
-- **Temperatura y humedad**
-  - Máxima y mínima con líneas en gradiente de color.
-  - Humedad relativa opcional (oculta por defecto).
-  - Puntos y etiquetas en negrita para el valor más alto y más bajo del período.
-  - Leyenda interactiva para mostrar u ocultar series.
-- **Precipitación:** barras por día con los mm y la probabilidad (%). Los colores distinguen lluvia (celeste/azul) de nieve (blanco/gris). Windguru no informa probabilidad, así que se infiere a partir de los mm.
-- **Viento:** velocidad (km/h) y dirección por día, con rosa de vientos.
-- **Modo oscuro / claro** con interruptor; la preferencia se guarda en el navegador.
-- **Caché:** 10 minutos, tanto en el servidor como en el cliente, para no repetir peticiones.
+- **Mobile first:** pensado para el celular, sin scroll horizontal de página.
+- **Ubicación automática:** al entrar pide tu ubicación y usa el spot de Windguru más cercano (hasta 50 km). Si no hay ninguno, usa Open-Meteo con tus coordenadas. También podés elegir La Plata, Bariloche o Ingeniero Jacobacci. Si negás el permiso se muestra La Plata.
+- **Ahora:** temperatura, sensación térmica, condición, viento, ráfagas, humedad y precipitación.
+- **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa emojis hasta que se agreguen imágenes en `assets/outfits/`.
+- **Nieve:** avisa si va a nevar, cuándo (día y franja horaria) y cuánto. Con Windguru es una estimación (lluvia con temperaturas cercanas a 0 °C); con Open-Meteo es el dato directo.
+- **Próximas horas:** tira horizontal de las próximas 36 horas.
+- **Pronóstico de 7 o 14 días:** mínima/máxima, lluvia o nieve acumulada y viento por día.
+- **Gráfico de temperatura** (desplegable) con humedad opcional.
+- **Modo oscuro / claro:** respeta la preferencia del sistema y guarda tu elección.
+- **Caché:** 10 minutos, en servidor y cliente.
 
 ## Stack
 
-- **Frontend:** HTML, CSS y JavaScript vanilla, con [Chart.js](https://www.chartjs.org/) cargado desde CDN. Todo vive en `index.html`.
+- **Frontend:** HTML, CSS y JavaScript vanilla (módulos ES, sin build), con [Chart.js](https://www.chartjs.org/) y la fuente Fredoka cargados desde CDN.
 - **Backend local:** Node.js y Express, que actúa como proxy de Windguru para evitar el bloqueo por CORS.
+- **Fuentes de datos:** [Windguru](https://www.windguru.cz) (prioritaria) y [Open-Meteo](https://open-meteo.com) como respaldo, llamado directamente desde el navegador.
 
 ## Requisitos
 
@@ -54,11 +53,14 @@ PORT=8080 npm start
 | Endpoint | Descripción |
 |----------|-------------|
 | `GET /health` | Healthcheck para monitoreo o balanceadores. Responde `200` con `{ "status": "ok" }`. |
-| `GET /api/windguru` | Pronóstico agregado por día en texto plano (ver más abajo). |
+| `GET /api/forecast` | Pronóstico por hora en JSON (`{ source, spotId, tz, hourly: [...] }`). Lo usa el frontend. |
+| `GET /api/windguru` | Pronóstico agregado por día en texto plano (ver más abajo). Se mantiene por compatibilidad. |
 
 Cualquier otra ruta sirve archivos estáticos de la raíz del proyecto o, en su defecto, `index.html`.
 
-### `GET /api/windguru`
+### `GET /api/forecast` y `GET /api/windguru`
+
+Ambos reciben los mismos parámetros:
 
 | Parámetro | Requerido | Descripción |
 |-----------|-----------|-------------|
@@ -77,9 +79,13 @@ Spots configurados:
 
 Ejemplo: `http://localhost:3000/api/windguru?spotId=58361`
 
+Cada entrada de `hourly` tiene: `iso` (con offset), `tempC`, `rh`, `cloudPct`, `precipMm` (acumulado del paso), `stepHours` (1 o 3), `windKmh`, `gustKmh` y `windDirDeg`.
+
+Agregar spots: Windguru no ofrece búsqueda por coordenadas, así que cada spot nuevo se agrega a mano en `js/spots.js` con su ID de windguru.cz.
+
 ## Servicio Windguru (`services/windguru.js`)
 
-Su API pública es una sola función:
+Expone `getHourlyForecast(spotId, tz)` (JSON por hora) y `getForecastText(spotId, tz)`:
 
 ### `getForecastText(spotId, tz)` → `Promise<string>`
 
@@ -98,11 +104,22 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 ```
 .
 ├── assets/           # Logo, imágenes y favicon
+│   └── outfits/      # Imágenes de atuendos (<clave>.png), opcionales
+├── css/              # Tokens (paleta del logo) y estilos
+├── js/               # Frontend (módulos ES)
+│   ├── main.js       # Estado y orquestación
+│   ├── providers/    # Windguru y Open-Meteo -> modelo horario común
+│   ├── forecast.js   # Ahora, próximas horas y resumen diario
+│   ├── snow.js       # Detección de nevadas
+│   ├── outfit.js     # Reglas de sugerencia de atuendo
+│   ├── spots.js      # Spots de Windguru y spot más cercano
+│   └── render.js, chart.js, format.js, weather.js, geolocation.js
 ├── services/
 │   └── windguru.js   # Fetch, parseo, agregación y caché de Windguru
 ├── test/
-│   └── windguru.test.js
-├── index.html        # UI, gráficos y parseo en el cliente
+│   ├── windguru.test.js
+│   └── frontend-logic.test.js
+├── index.html        # Estructura de la página
 ├── server.js         # Rutas (health, API, estáticos) y arranque
 ├── package.json
 └── package-lock.json
@@ -114,7 +131,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 npm test
 ```
 
-Cubren la conversión de viento (nudos → km/h), dirección cardinal → grados, nubosidad combinada, proyección de días, parseo del texto de Windguru, agregación por día, generación del texto sintético y `getForecastText`.
+Cubren el servicio de Windguru (conversión de viento, parseo, agregación por día y por hora, texto sintético y `getForecastText`) y la lógica del frontend (spot más cercano, nieve, atuendo, pronóstico diario y normalización de proveedores).
 
 > El test de `getForecastText` consulta la API real de Windguru (spot La Plata), por lo que requiere conexión a internet.
 
