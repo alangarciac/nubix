@@ -5,6 +5,7 @@ import { fetchOpenMeteo } from './providers/openmeteo.js';
 import { buildForecast } from './forecast.js';
 import { renderAll } from './render.js';
 import { renderChart, renderLegend, refreshChartVisibility, destroyChart } from './chart.js';
+import { renderWindChart, renderWindLegend, destroyWindChart } from './wind-chart.js';
 import { shortDay } from './format.js';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -89,7 +90,13 @@ function renderForecast() {
   const forecast = buildForecast(state.hourly, nowMs, state.days);
   state.forecast = forecast;
   renderAll(forecast, state.hourly, nowMs, state.days, state.latitude);
-  if ($('charts').open) renderChart(forecast.daily, shortDay);
+  drawOpenCharts();
+}
+
+function drawOpenCharts() {
+  if (!state.forecast) return;
+  if ($('charts').open) renderChart(state.forecast.daily, shortDay);
+  if ($('wind-charts').open) renderWindChart(state.forecast.daily);
 }
 
 function describeSource(source) {
@@ -143,7 +150,7 @@ function bindEvents() {
   $('theme-toggle').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     setTheme(next);
-    if ($('charts').open && state.forecast) renderChart(state.forecast.daily, shortDay);
+    drawOpenCharts();
   });
   document.querySelectorAll('.segmented button').forEach(button => {
     button.addEventListener('click', () => {
@@ -156,6 +163,10 @@ function bindEvents() {
   $('charts').addEventListener('toggle', () => {
     if ($('charts').open && state.forecast) renderChart(state.forecast.daily, shortDay);
     else destroyChart();
+  });
+  $('wind-charts').addEventListener('toggle', () => {
+    if ($('wind-charts').open && state.forecast) renderWindChart(state.forecast.daily);
+    else destroyWindChart();
   });
   // Refresh "now" when the tab comes back after a while.
   document.addEventListener('visibilitychange', () => {
@@ -174,6 +185,7 @@ function init() {
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   fillLocationSelect();
   renderLegend(refreshChartVisibility);
+  renderWindLegend();
 
   const savedDays = Number(readStorage(STORAGE_KEYS.days));
   if (savedDays === 7 || savedDays === 14) state.days = savedDays;

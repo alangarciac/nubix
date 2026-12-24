@@ -2,6 +2,8 @@ import { conditionsFor } from './forecast.js';
 import { suggestOutfit } from './outfit.js';
 import { outfitAsset } from './outfit-assets.js';
 import { summarizeSnow, isWinterAt, precipRateMmPerHour } from './snow.js';
+import { windLevel } from './weather.js';
+import { windiestDay } from './forecast.js';
 import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './format.js';
 
 const $ = id => document.getElementById(id);
@@ -117,8 +119,15 @@ export function renderDaily({ daily, current }) {
     if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">❄️ ${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
     if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">💧 ${amount(day.precipMm, 'mm')}</span>`);
     chips.push(`<span>💨 ${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
+    const level = windLevel(day.windMaxKmh);
+    if (level.key === 'strong' || level.key === 'veryStrong') {
+      const css = level.key === 'veryStrong' ? 'very' : 'strong';
+      chips.push(`<span class="chip-wind-${css}">⚠ Viento ${level.label.toLowerCase()} · hasta ${day.windMaxKmh} km/h</span>`);
+    }
     if (Number.isFinite(day.gustMaxKmh) && day.gustMaxKmh >= 50) chips.push(`<span>Ráfagas ${day.gustMaxKmh} km/h</span>`);
-    return `<li class="day${day.dateKey === current.dateKey ? ' is-today' : ''}">
+    const dayLevel = windLevel(day.windMaxKmh).key;
+    const windClass = dayLevel === 'veryStrong' ? ' wind-very' : dayLevel === 'strong' ? ' wind-strong' : '';
+    return `<li class="day${day.dateKey === current.dateKey ? ' is-today' : ''}${windClass}">
       <span class="day-name">${relativeDay(day.dateKey, current.dateKey)}${day.dateKey === current.dateKey || relativeDay(day.dateKey, current.dateKey) === 'Mañana' ? `<small>${shortDay(day.dateKey)}</small>` : ''}</span>
       <span class="day-emoji" role="img" aria-label="${day.conditions.label}">${day.conditions.emoji}</span>
       <div class="range">
@@ -131,6 +140,26 @@ export function renderDaily({ daily, current }) {
   }).join('');
 }
 
+export function renderWindSummary({ daily, current }) {
+  const el = $('wind-summary');
+  const windiest = windiestDay(daily);
+  el.classList.remove('is-strong', 'is-very');
+  if (!windiest) { el.textContent = 'Sin datos de viento.'; return; }
+
+  const level = windLevel(windiest.windMaxKmh);
+  const strongDays = daily.filter(d => ['strong', 'veryStrong'].includes(windLevel(d.windMaxKmh).key));
+  const day = relativeDay(windiest.dateKey, current.dateKey);
+  const peak = Number.isFinite(windiest.windPeakHour) ? ` hacia las ${hourLabel(windiest.windPeakHour)}` : '';
+  const gust = Number.isFinite(windiest.gustMaxKmh) ? ` (ráfagas de hasta ${windiest.gustMaxKmh} km/h)` : '';
+  const headline = `Día más ventoso: <strong>${day}</strong>${peak}, ${windiest.windMaxKmh} km/h${gust}.`;
+  const alert = strongDays.length
+    ? ` ⚠ ${strongDays.length === 1 ? '1 día' : `${strongDays.length} días`} con viento fuerte o más.`
+    : ' No se esperan días de viento fuerte.';
+  if (level.key === 'veryStrong') el.classList.add('is-very');
+  else if (level.key === 'strong') el.classList.add('is-strong');
+  el.innerHTML = headline + alert;
+}
+
 export function renderAll(forecast, hourly, nowMs, days, latitude) {
   // Snow must respect the selected range (7 vs 14 days), like the daily list does.
   const lastDateKey = forecast.daily.length ? forecast.daily[forecast.daily.length - 1].dateKey : null;
@@ -140,4 +169,5 @@ export function renderAll(forecast, hourly, nowMs, days, latitude) {
   renderSnow(forecast, inRange, nowMs, forecast.daily.length || days, latitude);
   renderHourly(forecast);
   renderDaily(forecast);
+  renderWindSummary(forecast);
 }

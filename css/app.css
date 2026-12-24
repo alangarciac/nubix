@@ -113,6 +113,23 @@ button { cursor: pointer; }
 .legend button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
 .chart-wrap { position: relative; height: 260px; }
 
+/* Wind */
+.wind-summary { margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); font-size: 15px; }
+.wind-summary.is-strong { border-left: 4px solid #f59e42; }
+.wind-summary.is-very { border-left: 4px solid #e5534b; }
+.wind-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); font-size: 13px; color: var(--text-soft); }
+.wind-key { display: inline-flex; align-items: center; gap: 6px; }
+.wind-key small { color: var(--text-muted); }
+.wind-key-note { color: var(--text-muted); }
+.wind-swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.chart-wrap-wind { height: 300px; }
+.day { position: relative; }
+.day.wind-strong::before, .day.wind-very::before { content: ""; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; }
+.day.wind-strong::before { background: #f59e42; }
+.day.wind-very::before { background: #e5534b; }
+.chip-wind-strong { color: #f59e42; font-weight: 600; }
+.chip-wind-very { color: #e5534b; font-weight: 600; }
+
 /* States */
 .loading { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .loading.visible { opacity: 1; }

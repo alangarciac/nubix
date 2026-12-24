@@ -209,6 +209,39 @@ describe('weather', () => {
   });
 });
 
+describe('wind', () => {
+  it('windLevel usa umbrales Beaufort y maneja valores inválidos', async () => {
+    const { windLevel, isStrongWind } = await load('weather');
+    assert.strictEqual(windLevel(5).key, 'calm');
+    assert.strictEqual(windLevel(20).key, 'moderate');
+    assert.strictEqual(windLevel(38).key, 'moderate');
+    assert.strictEqual(windLevel(39).key, 'strong');
+    assert.strictEqual(windLevel(50).key, 'veryStrong');
+    assert.strictEqual(windLevel(null).key, 'calm');
+    assert.strictEqual(isStrongWind(45), true);
+    assert.strictEqual(isStrongWind(30), false);
+  });
+  it('summarizeDay informa el viento máximo y la hora del pico', async () => {
+    const { summarizeDay } = await load('forecast');
+    const day = summarizeDay('2026-07-10', [
+      hour(9, { windKmh: 12 }), hour(15, { windKmh: 44.6 }), hour(21, { windKmh: 20 })
+    ]);
+    assert.strictEqual(day.windMaxKmh, 45);
+    assert.strictEqual(day.windPeakHour, 15);
+  });
+  it('windiestDay elige el día más ventoso y desempata por ráfagas', async () => {
+    const { windiestDay } = await load('forecast');
+    const days = [
+      { dateKey: 'a', windMaxKmh: 30, gustMaxKmh: 50 },
+      { dateKey: 'b', windMaxKmh: 45, gustMaxKmh: 60 },
+      { dateKey: 'c', windMaxKmh: 45, gustMaxKmh: 80 },
+      { dateKey: 'd', windMaxKmh: null, gustMaxKmh: null }
+    ];
+    assert.strictEqual(windiestDay(days).dateKey, 'c');
+    assert.strictEqual(windiestDay([{ dateKey: 'x', windMaxKmh: null }]), null);
+  });
+});
+
 describe('format', () => {
   it('relativeDay devuelve Hoy/Mañana y cruza fin de mes', async () => {
     const { relativeDay, shiftDateKey } = await load('format');

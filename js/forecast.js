@@ -67,6 +67,10 @@ export function summarizeDay(dateKey, entries) {
   const cloudPct = mean((daytime.length ? daytime : entries).map(e => e.cloudPct));
   const hoursCovered = sum(entries.map(e => e.stepHours || 1));
   const windAvg = mean(winds);
+  const windPeak = entries.reduce(
+    (best, e) => (Number.isFinite(e.windKmh) && (!best || e.windKmh > best.windKmh) ? e : best),
+    null
+  );
 
   const conditions = classifyConditions({
     cloudPct: cloudPct ?? 50,
@@ -85,6 +89,8 @@ export function summarizeDay(dateKey, entries) {
     snowCm: round1(snowCm),
     snowEstimated: entries.some(e => e.snowEstimated && e.snowCm > 0),
     windAvgKmh: round1(windAvg),
+    windMaxKmh: windPeak ? Math.round(windPeak.windKmh) : null,
+    windPeakHour: windPeak ? windPeak.localHour : null,
     gustMaxKmh: gusts.length ? Math.round(Math.max(...gusts)) : null,
     windDirDeg: dominantDirection(entries),
     rhAvg: round1(mean(entries.map(e => e.rh).filter(Number.isFinite))),
@@ -116,6 +122,17 @@ export function restOfDay(hourly, current) {
     snowLater: rest.some(e => e.snowCm > 0),
     coldestFeelsC: feels.length ? Math.min(...feels) : undefined
   };
+}
+
+/** Day with the strongest sustained wind (ties broken by gusts); null if no wind data. */
+export function windiestDay(daily) {
+  let best = null;
+  for (const day of daily) {
+    if (!Number.isFinite(day.windMaxKmh)) continue;
+    const score = day.windMaxKmh * 1000 + (day.gustMaxKmh || 0);
+    if (!best || score > best.score) best = { day, score };
+  }
+  return best ? best.day : null;
 }
 
 export function buildForecast(hourly, nowMs, days) {
