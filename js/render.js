@@ -8,6 +8,12 @@ import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './f
 
 const $ = id => document.getElementById(id);
 
+/** Small UI icon from assets/ui/ with an emoji fallback (both are constants, safe in markup). */
+function uiIcon(name, emoji) {
+  return `<span class="chip-icon"><img class="wx-icon" src="assets/ui/${name}.png" alt="" width="128" height="128" decoding="async" data-emoji="${emoji}"
+    onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))"></span>`;
+}
+
 /**
  * Weather icon from assets/weather/ with the emoji as a fallback when the file
  * is missing. The emoji and icon name are constants from weather.js, so they are safe in markup.
@@ -130,8 +136,8 @@ export function renderDaily({ daily, current }) {
     const width = Math.max(6, ((day.maxC - day.minC) / span) * 100);
     const chips = [];
     if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">❄️ ${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
-    if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">💧 ${amount(day.precipMm, 'mm')}</span>`);
-    chips.push(`<span><span class="chip-icon">${weatherIcon({ icon: 'windy', emoji: '💨' })}</span>${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
+    if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">${uiIcon('drop', '💧')}${amount(day.precipMm, 'mm')}</span>`);
+    chips.push(`<span>${uiIcon('wind', '💨')}${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
     const level = windLevel(day.windMaxKmh);
     if (level.key === 'strong' || level.key === 'veryStrong') {
       const css = level.key === 'veryStrong' ? 'very' : 'strong';

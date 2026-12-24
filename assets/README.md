@@ -3,7 +3,8 @@
 ```
 assets/
 ├── brand/     Logos, mascota, monogramas y favicons
-├── ui/        Iconos de la interfaz: location.png (ubicación) y theme-toggle.png (modo claro/oscuro), 128 px
+├── ui/        Iconos de la interfaz, 128 px: location (ubicación), theme-toggle (modo claro/oscuro),
+│              drop (lluvia acumulada) y wind (viento) de la lista de días
 ├── outfits/   Iconos de "Qué ponerse" (<clave>.png, 256 px)
 └── weather/   Iconos del clima (<clave>.png, 320 px)
 ```
