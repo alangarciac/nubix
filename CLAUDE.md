@@ -23,6 +23,10 @@ Weather dashboard (UI text and README are in Spanish): a vanilla ES-module front
   - Typography: Fredoka (Google Fonts) for headings and big numbers via `--font-display`, the system font stack for everything else via `--font-body` (both in `css/tokens.css`). Chart.js canvases don't inherit CSS fonts, so `js/chart-defaults.js` points them at `--font-body`.
   - Outfit images are optional: `js/outfit-assets.js` maps each key to an emoji and `assets/outfits/<key>.png`, falling back to the emoji when the file is missing. The files there are the optimized 256px versions, generated from 1024px masters (kept outside the repo) with `uv run scripts/optimize-icons.py <masters> assets/outfits`; the script equalizes their visual size, so don't resize or edit them by hand. Weather condition icons work the same way: `js/weather.js` gives each condition an `icon` key (with a night variant) pointing to `assets/weather/<key>.png`, falling back to the emoji. Brand images live in `assets/brand/` and the UI icons (header buttons, chips, alerts, chevron, wind arrow) in `assets/ui/` (all of them are required, no emoji fallback); see `assets/README.md`.
 
+## Deployment
+
+Hosted on Render as a Web Service (`nubix`, https://nubix-9efw.onrender.com), auto-deploying from `main` with `npm ci` / `npm start`, health check `/health`. Env vars set in the Render dashboard: `NODE_VERSION=24` and `NUBIX_CONTACT` (see the README's "Despliegue en Render"). Merging to `main` publishes, so run `npm test` first.
+
 ## Gotchas
 
 - Windguru has no public spot search (its autocomplete endpoint answers "Unauthorized"/"Not enough permission"), so new spots are added by hand to `js/spots.js`; `node scripts/windguru-spot.js <id>` prints the entry (it uses an undocumented endpoint, keep it out of the app).
