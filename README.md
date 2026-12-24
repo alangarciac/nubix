@@ -30,7 +30,7 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 
 ## Requisitos
 
-- Node.js 18+ (recomendado 20+)
+- Node.js 22 o superior (recomendado la versión LTS actual: 24 o 26). Node 18 y 20 ya no reciben parches de seguridad.
 - npm
 
 ## Inicio rápido

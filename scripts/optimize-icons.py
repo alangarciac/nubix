@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["pillow"]
+# dependencies = ["pillow>=13.0.0"]
 # ///
 """Turns full-size icon masters into web-ready icons.
 

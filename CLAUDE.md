@@ -4,6 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+- Requires Node >= 22 (`engines` in `package.json`; Node 18 and 20 are end-of-life). Run `npm audit` after touching dependencies.
 - `npm start` — runs `server.js` on `PORT` (default 3000). No build step, no linter configured.
 - `npm test` — Node's native test runner (`node --test`). Single file: `node --test test/windguru.test.js`; single test: `node --test --test-name-pattern="toKmh" test/windguru.test.js`.
 - The `getForecastText` integration test hits the real `micro.windguru.cz` API (spot La Plata, `58361`), so it needs network access and can fail for upstream reasons.
