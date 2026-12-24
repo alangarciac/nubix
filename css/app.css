@@ -113,6 +113,25 @@ button { cursor: pointer; }
 .legend button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
 .chart-wrap { position: relative; height: 260px; }
 
+/* Chart tooltip (rendered as HTML so it matches the page theme) */
+.chart-tooltip {
+  position: absolute; z-index: 5; pointer-events: none; min-width: 168px; max-width: 240px;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  background: color-mix(in srgb, var(--surface-raised) 96%, transparent);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow); backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity 0.12s ease;
+}
+.chart-tooltip.is-visible { opacity: 1; }
+.chart-tooltip-title { font-family: var(--font-display); font-weight: 600; font-size: 15px; margin-bottom: var(--space-2); }
+.chart-tooltip-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: var(--space-2); padding: 3px 0; font-size: 13px; }
+.chart-tooltip-dot { width: 10px; height: 10px; border-radius: 50%; }
+.chart-tooltip-label { color: var(--text-soft); }
+.chart-tooltip-value { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+.chart-tooltip-note { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: 12px; color: var(--text-soft); }
+.chart-tooltip-note + .chart-tooltip-note { margin-top: 0; padding-top: 2px; border-top: 0; }
+.chart-tooltip-arrow { display: inline-block; font-weight: 700; color: var(--sage); }
+
 /* Wind */
 .wind-summary { margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); font-size: 15px; }
 .wind-summary.is-strong { border-left: 4px solid #f59e42; }

@@ -1,7 +1,8 @@
 // Daily wind chart: bars = strongest sustained wind (coloured by level),
 // dots = peak gust, arrows = where the wind blows TOWARDS (dominant direction).
 import { WIND_LEVELS, windLevel, compassLabel } from './weather.js';
-import { shortDay } from './format.js';
+import { shortDay, longDay } from './format.js';
+import { htmlTooltip } from './chart-tooltip.js';
 
 const STRONG_LINE_KMH = 39;
 const VERY_STRONG_LINE_KMH = 50;
@@ -142,24 +143,28 @@ export function renderWindChart(daily) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title: items => {
-              const day = daily[items[0].dataIndex];
-              return `${items[0].label}${Number.isFinite(day.windPeakHour) ? ` · pico ~${String(day.windPeakHour).padStart(2, '0')}h` : ''}`;
-            },
-            label: item => {
-              const unit = `${item.formattedValue} km/h`;
-              return item.datasetIndex === 0
-                ? `${windLevel(item.parsed.y).label}: ${unit}`
-                : `Ráfaga: ${unit}`;
-            },
-            afterBody: items => {
-              const dir = daily[items[0].dataIndex].windDirDeg;
-              return Number.isFinite(dir) ? [`Viento del ${compassLabel(dir)} (${Math.round(dir)}°)`] : [];
-            }
+        tooltip: htmlTooltip(index => {
+          const day = daily[index];
+          if (!day) return null;
+          const sustained = windLevel(day.windMaxKmh);
+          const gust = windLevel(day.gustMaxKmh);
+          const rows = [];
+          if (Number.isFinite(day.windMaxKmh)) {
+            rows.push({ color: sustained.color, label: `Viento ${sustained.label.toLowerCase()}`, value: `${day.windMaxKmh} km/h` });
           }
-        }
+          if (Number.isFinite(day.gustMaxKmh)) {
+            rows.push({ color: gust.color, label: 'Ráfaga máx.', value: `${day.gustMaxKmh} km/h` });
+          }
+          const notes = [];
+          if (Number.isFinite(day.windDirDeg)) {
+            const towards = Math.round(day.windDirDeg + 180);
+            notes.push(`<span class="chart-tooltip-arrow" style="transform:rotate(${towards}deg)">↑</span> Del ${compassLabel(day.windDirDeg)} (${Math.round(day.windDirDeg)}°)`);
+          }
+          if (Number.isFinite(day.windPeakHour)) {
+            notes.push(`Pico hacia las ${String(day.windPeakHour).padStart(2, '0')}h`);
+          }
+          return { title: longDay(day.dateKey), rows, notes };
+        })
       },
       scales: {
         x: { grid: { display: false }, ticks: { color: colors.tick, maxRotation: 70, autoSkip: false, font: { size: 10 } } },
