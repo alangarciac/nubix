@@ -123,8 +123,6 @@ function showLocationInfo(location, source, result) {
   $('place-title').textContent = title;
   const provider = describeProvider(source, result.usedProvider);
   setNote([detail, provider].filter(Boolean).join(' · '));
-  const estimatesSnow = result.usedProvider !== 'openmeteo';
-  $('source').textContent = `Datos: ${provider}${estimatesSnow ? ' · nieve estimada' : ''}`;
   showNotice(result.fallbackReason ? `${result.fallbackReason}: usamos ${provider}.` : '');
 }
 
@@ -223,7 +221,6 @@ function syncDaysToggle() {
 }
 
 function init() {
-  $('footer-year').textContent = new Date().getFullYear();
   setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   renderLegend(refreshChartVisibility);
   renderWindLegend();

@@ -2,7 +2,7 @@
 
 export const STRONG_WIND_KMH = 50;
 
-// `icon` / `nightIcon` are file names in assets/weather/ (without .png); the
+// `icon` / `nightIcon` are file names (without extension) in assets/weather/animated (.gif) and assets/weather/static (.png); the
 // emoji is only a fallback for when an image is missing.
 const CONDITIONS = {
   clear: { icon: 'clear', nightIcon: 'clear-night', emoji: '☀️', nightEmoji: '🌙', label: 'Despejado' },

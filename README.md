@@ -12,7 +12,7 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días: fro
 - **Buscador de ciudades:** escribí cualquier ciudad del mundo (con sugerencias, Argentina primero) y se muestra su pronóstico. Debajo hay accesos rápidos: tu ubicación, La Plata, Bariloche, Ingeniero Jacobacci y tus últimas 5 búsquedas.
 - **Ubicación automática:** al entrar pide tu ubicación. Si negás el permiso se muestra La Plata.
 - **Fuentes con respaldo:** se usa Windguru si hay un spot a 30 km o menos; si no, Open-Meteo. Si una fuente falla, se prueba la siguiente (Windguru → Open-Meteo → MET Norway) y la página avisa cuál se usó.
-- **Ahora:** temperatura, sensación térmica, condición con su icono, viento, ráfagas, humedad y precipitación. Los iconos del clima (`assets/weather/`) también se usan en las próximas horas y en la lista de días; si falta alguno, un emoji.
+- **Ahora:** temperatura, sensación térmica, condición con su icono, viento, ráfagas, humedad y precipitación. El icono del clima es un GIF animado (`assets/weather/animated/`) solo en esta tarjeta; las próximas horas y la lista de días usan los PNG de `assets/weather/static/`. Si falta alguno, un emoji.
 - **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa los iconos de `assets/outfits/` y, si falta alguno, un emoji.
 - **Nieve:** avisa si va a nevar, cuándo (día y franja horaria) y cuánto. Con Windguru es una estimación (lluvia con temperaturas cercanas a 0 °C); con Open-Meteo es el dato directo.
 - **Próximas horas:** tira horizontal de las próximas 36 horas.
@@ -152,7 +152,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 │   ├── brand/        # Logos, mascota y favicons
 │   ├── ui/           # Iconos de la interfaz (ubicación, modo claro/oscuro)
 │   ├── outfits/      # Iconos de atuendos (<clave>.png)
-│   └── weather/      # Iconos del clima (<clave>.png)
+│   └── weather/      # Iconos del clima: animated/ (GIF + loading.gif) y static/ (PNG de respaldo)
 ├── css/              # Tokens (paleta del logo) y estilos
 ├── js/               # Frontend (módulos ES)
 │   ├── main.js       # Estado y orquestación

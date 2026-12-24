@@ -14,13 +14,28 @@ function uiIcon(name, emoji, sizeClass = 'chip-icon') {
     onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))"></span>`;
 }
 
+const ICON_ERROR_TO_EMOJI = "this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))";
+
 /**
- * Weather icon from assets/weather/ with the emoji as a fallback when the file
+ * Static weather icon from assets/weather/static/ with the emoji as a fallback when the file
  * is missing. The emoji and icon name are constants from weather.js, so they are safe in markup.
  */
 function weatherIcon(conditions) {
-  return `<img class="wx-icon" src="assets/weather/${conditions.icon}.png" alt="" width="320" height="320" decoding="async" data-emoji="${conditions.emoji}"
-    onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))">`;
+  return `<img class="wx-icon" src="assets/weather/static/${conditions.icon}.png" alt="" width="320" height="320" decoding="async" data-emoji="${conditions.emoji}"
+    onerror="${ICON_ERROR_TO_EMOJI}">`;
+}
+
+/**
+ * Animated icon, only for the "Ahora" card. Fallback chain: GIF, static PNG, emoji; users who
+ * prefer reduced motion get the PNG directly.
+ */
+function animatedWeatherIcon(conditions) {
+  const base = 'assets/weather/';
+  const fallback = "if(!this.dataset.staticTried){this.dataset.staticTried='1';this.src=this.dataset.static}else{"
+    + ICON_ERROR_TO_EMOJI + '}';
+  return `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${base}static/${conditions.icon}.png">`
+    + `<img class="wx-icon" src="${base}animated/${conditions.icon}.gif" alt="" width="256" height="256" decoding="async"`
+    + ` data-static="${base}static/${conditions.icon}.png" data-emoji="${conditions.emoji}" onerror="${fallback}"></picture>`;
 }
 
 function stat(label, value) {
@@ -36,7 +51,7 @@ export function renderHero({ current, currentConditions }) {
       <div class="hero-condition">${currentConditions.label}</div>
       ${feelsDiffers ? `<div class="hero-feels">Sensación térmica ${degrees(current.feelsC)}</div>` : ''}
     </div>
-    <div class="hero-emoji" role="img" aria-label="${currentConditions.label}">${weatherIcon(currentConditions)}</div>
+    <div class="hero-emoji" role="img" aria-label="${currentConditions.label}">${animatedWeatherIcon(currentConditions)}</div>
     <div class="stats">
       ${stat('Viento', windText(current.windKmh, current.windDirDeg))}
       ${stat('Ráfagas', Number.isFinite(current.gustKmh) ? `${Math.round(current.gustKmh)} km/h` : '--')}

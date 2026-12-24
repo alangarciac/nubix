@@ -306,16 +306,21 @@ describe('weather images', () => {
   const path = require('node:path');
   const dir = path.join(__dirname, '..', 'assets', 'weather');
 
-  it('cada condición apunta a una imagen que existe en assets/weather', async () => {
+  it('cada condición tiene su GIF animado y su PNG estático de respaldo', async () => {
     const { WEATHER_ICON_KEYS } = await load('weather');
     for (const key of WEATHER_ICON_KEYS) {
-      assert.ok(fs.existsSync(path.join(dir, `${key}.png`)), `falta assets/weather/${key}.png`);
+      assert.ok(fs.existsSync(path.join(dir, 'animated', `${key}.gif`)), `falta assets/weather/animated/${key}.gif`);
+      assert.ok(fs.existsSync(path.join(dir, 'static', `${key}.png`)), `falta assets/weather/static/${key}.png`);
     }
   });
-  it('no hay PNG sueltos en assets/weather que ninguna condición use', async () => {
+  it('no hay imágenes sueltas en assets/weather que ninguna condición use', async () => {
     const { WEATHER_ICON_KEYS } = await load('weather');
-    for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.png'))) {
-      assert.ok(WEATHER_ICON_KEYS.includes(file.replace(/\.png$/, '')), `${file} no se usa`);
+    const used = new Set(WEATHER_ICON_KEYS);
+    used.add('loading');
+    for (const [folder, ext] of [['animated', '.gif'], ['static', '.png']]) {
+      for (const file of fs.readdirSync(path.join(dir, folder)).filter(name => name.endsWith(ext))) {
+        assert.ok(used.has(file.slice(0, -ext.length)), `${folder}/${file} no se usa`);
+      }
     }
   });
   it('classifyConditions elige el icono de noche cuando corresponde', async () => {
