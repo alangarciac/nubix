@@ -8,18 +8,43 @@
   <link rel="icon" type="image/png" href="assets/favicon-16.png" sizes="16x16">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    :root {
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --surface-0: #0c0e12;
+      --surface-1: #12151c;
+      --surface-2: #181c27;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-warm: #fbbf24;
+      --accent-cool: #38bdf8;
+      --accent-neutral: #94a3b8;
+      --accent-rain: #3b82f6;
+      --ring-today: rgba(251, 191, 36, 0.45);
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       min-height: 100vh;
-      background: #121212;
-      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--surface-0);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 15px;
-      padding: 0 16px 16px;
+      line-height: 1.45;
+      padding: 0 var(--space-4) var(--space-4);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-start;
-      color: #e0e0e0;
+      color: var(--text-primary);
       overflow-x: hidden;
     }
     .logo-wrap {
@@ -42,18 +67,21 @@
       width: 100%;
       max-width: 900px;
       margin-top: -6px;
-      background: #1e1e1e;
-      border-radius: 12px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
-      padding: 14px 16px;
+      background: var(--surface-2);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+      padding: var(--space-4);
       overflow-x: hidden;
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px 10px;
-      margin-bottom: 10px;
+      gap: var(--space-2) var(--space-3);
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
     }
     .toolbar label {
       font-size: 12px;
@@ -127,14 +155,57 @@
       transform: translateX(16px);
       background-color: #ffffff;
     }
+    .dash-section {
+      margin-bottom: var(--space-5);
+    }
+    .dash-section:last-of-type {
+      margin-bottom: 0;
+    }
+    .section-head {
+      margin-bottom: var(--space-3);
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: var(--space-1);
+      font-weight: 500;
+    }
+    .forecast-strip {
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+      padding-bottom: var(--space-2);
+      margin: 0 calc(-1 * var(--space-2));
+      padding-left: var(--space-2);
+      padding-right: var(--space-2);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+    .forecast-strip::-webkit-scrollbar {
+      height: 6px;
+    }
+    .forecast-strip::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
     .legend-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px 18px;
-      margin-bottom: 10px;
+      gap: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-3);
       font-size: 12px;
-      color: #a1a1aa;
+      color: var(--text-secondary);
     }
     .legend-bar span {
       display: flex;
@@ -204,19 +275,20 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
-    /* Fila de clima por día: grid alineado con el gráfico, sin scroll */
+    /* Fila de clima por día: grid alineado con el gráfico; scroll en .forecast-strip */
     .weather-row {
       display: grid;
-      grid-template-columns: repeat(var(--days, 7), 1fr);
+      grid-template-columns: repeat(var(--days, 7), minmax(52px, 1fr));
       gap: 0;
-      padding: 10px 0 8px;
-      margin-bottom: 2px;
+      padding: var(--space-3) 0 var(--space-2);
+      margin-bottom: 0;
       width: 100%;
+      min-width: min(100%, calc(var(--days, 7) * 56px));
       box-sizing: border-box;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      border-bottom: 1px solid var(--border-subtle);
     }
     .weather-row.many-days {
-      padding: 8px 0 6px;
+      padding: var(--space-2) 0 var(--space-2);
     }
     .weather-day {
       display: flex;
@@ -224,6 +296,21 @@
       align-items: center;
       justify-content: center;
       min-width: 0;
+      scroll-snap-align: center;
+      padding: var(--space-2) var(--space-1);
+      border-radius: var(--radius-sm);
+      transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .weather-day:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .weather-day.is-today {
+      background: rgba(251, 191, 36, 0.08);
+      box-shadow: inset 0 0 0 1px var(--ring-today);
+    }
+    .weather-day.is-today .date {
+      color: var(--accent-warm);
+      font-weight: 700;
     }
     .weather-day .emoji {
       font-size: 24px;
@@ -236,9 +323,9 @@
     }
     .weather-day .date {
       font-size: 12px;
-      color: #9ca3af;
+      color: var(--text-secondary);
       margin-top: 6px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.02em;
     }
     .weather-row.many-days .weather-day .date {
@@ -247,7 +334,7 @@
     }
     .weather-day .weather-desc {
       font-size: 11px;
-      color: #9ca3af;
+      color: var(--text-muted);
       margin-top: 2px;
       min-height: 22px;
       line-height: 1.15;
@@ -260,82 +347,99 @@
     }
     #chart-container {
       position: relative;
-      height: 200px;
+      height: 220px;
       width: 100%;
       min-width: 0;
     }
     #chart-container canvas { display: block; }
     .extra-dashboards {
-      margin-top: 12px;
+      margin-top: var(--space-1);
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: var(--space-3);
     }
     .dashboard-card {
       position: relative;
       overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      padding: 10px;
-      background: rgba(255,255,255,0.01);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      background: rgba(255,255,255,0.02);
       min-width: 0;
-      min-height: 138px;
+      min-height: 120px;
+      transition: border-color 200ms ease, background 200ms ease;
+    }
+    .dashboard-card:hover {
+      border-color: var(--border-strong);
+      background: rgba(255,255,255,0.035);
+    }
+    .dashboard-card .section-head {
+      margin-bottom: var(--space-3);
     }
     .dashboard-title {
       font-size: 13px;
       font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 8px;
-      letter-spacing: 0.01em;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
     }
     .precip-grid,
     .wind-grid {
       display: grid;
-      grid-template-columns: repeat(var(--days, 14), 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(var(--days, 14), minmax(44px, 1fr));
+      gap: var(--space-2);
       min-width: 0;
     }
     .precip-item {
       min-width: 0;
+      padding: var(--space-1);
+      border-radius: var(--radius-sm);
+      transition: background 180ms ease, box-shadow 180ms ease;
+    }
+    .precip-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .precip-item.is-today {
+      background: rgba(251, 191, 36, 0.08);
+      box-shadow: inset 0 0 0 1px var(--ring-today);
     }
     .precip-bar-wrap {
-      height: 62px;
+      height: 48px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.02);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.03);
       position: relative;
       overflow: hidden;
     }
     .precip-bar {
-      width: 72%;
+      width: 56%;
       min-height: 2px;
-      border-radius: 8px 8px 4px 4px;
-      background: linear-gradient(180deg, #42a5f5, #1e88e5);
+      border-radius: 4px 4px 2px 2px;
+      background: linear-gradient(180deg, var(--accent-cool), var(--accent-rain));
       transition: height 260ms ease, opacity 260ms ease;
     }
     .precip-bar.precip-bar-snow {
-      background: linear-gradient(180deg, #e8eef4, #c9d4e0);
+      background: linear-gradient(180deg, #e2e8f0, #94a3b8);
     }
-    .precip-bar-prob {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 0;
-      bottom: 0;
+    .precip-meta {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: #ffffff;
-      text-shadow: 0 0 1px rgba(0,0,0,0.4);
-      pointer-events: none;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-1);
+      margin-top: var(--space-2);
+      min-height: 18px;
     }
-    .precip-bar-prob.precip-bar-prob-snow {
-      color: #374151;
-      text-shadow: 0 0 1px rgba(255,255,255,0.5);
+    .precip-prob-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-cool);
+      letter-spacing: 0.02em;
+    }
+    .precip-prob-tag.precip-empty {
+      color: var(--text-muted);
+      font-weight: 600;
     }
     .precip-value,
     .precip-day,
@@ -352,14 +456,14 @@
     .precip-value {
       font-size: 11px;
       font-weight: 600;
-      color: #cbd5e1;
-      margin-top: 4px;
+      color: var(--text-primary);
+      white-space: nowrap;
     }
     .precip-day,
     .wind-day {
       font-size: 10px;
-      color: #94a3b8;
-      margin-top: 2px;
+      color: var(--text-muted);
+      margin-top: var(--space-1);
     }
     .precip-day.date,
     .wind-day.date,
@@ -381,23 +485,37 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: var(--space-1);
+      padding: var(--space-1);
+      border-radius: var(--radius-sm);
+      transition: background 180ms ease, box-shadow 180ms ease;
+    }
+    .wind-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .wind-item.is-today {
+      background: rgba(251, 191, 36, 0.08);
+      box-shadow: inset 0 0 0 1px var(--ring-today);
+    }
+    .wind-item.is-today .wind-day.date {
+      color: var(--accent-warm);
+      font-weight: 700;
     }
     .wind-compass {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.14);
+      border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255,255,255,0.02);
-      color: #90caf9;
+      background: rgba(56, 189, 248, 0.06);
+      color: var(--accent-cool);
       font-size: 14px;
       font-weight: 600;
       line-height: 1;
       transform-origin: center;
-      transition: transform 280ms ease;
+      transition: transform 280ms ease, border-color 200ms ease, background 200ms ease;
       animation: windFade 280ms ease;
     }
     @keyframes windFade {
@@ -424,13 +542,22 @@
     }
     .error:not([hidden]) { display: block; }
     body.light-mode {
-      background: #f3f4f6;
-      color: #1f2937;
+      --surface-0: #f1f5f9;
+      --surface-1: #f8fafc;
+      --surface-2: #ffffff;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --ring-today: rgba(217, 119, 6, 0.35);
+      background: var(--surface-0);
+      color: var(--text-primary);
     }
     body.light-mode .site-logo { filter: none; }
     body.light-mode .container {
-      background: #ffffff;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+      background: var(--surface-2);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
     }
     body.light-mode .toolbar label,
     body.light-mode .theme-toggle,
@@ -455,7 +582,10 @@
     }
     body.light-mode .weather-day .date,
     body.light-mode .weather-day .weather-desc {
-      color: #64748b;
+      color: var(--text-muted);
+    }
+    body.light-mode .weather-day.is-today .date {
+      color: #b45309;
     }
     body.light-mode .loading-overlay {
       background: rgba(241, 245, 249, 0.42);
@@ -476,7 +606,10 @@
     body.light-mode .dashboard-title,
     body.light-mode .precip-value,
     body.light-mode .wind-speed {
-      color: #334155;
+      color: var(--text-primary);
+    }
+    body.light-mode .precip-prob-tag {
+      color: #0369a1;
     }
     body.light-mode .precip-day,
     body.light-mode .wind-day,
@@ -490,13 +623,6 @@
     }
     body.light-mode .precip-bar.precip-bar-snow {
       background: linear-gradient(180deg, #d1dae3, #b0bcc9);
-    }
-    body.light-mode .precip-bar-prob {
-      color: #334155;
-      text-shadow: 0 0 1px rgba(255,255,255,0.8);
-    }
-    body.light-mode .precip-bar-prob.precip-bar-prob-snow {
-      color: #1e293b;
     }
     body.light-mode .precip-bar-wrap,
     body.light-mode .wind-compass {
@@ -525,9 +651,9 @@
       .container { padding: 12px 14px; }
       .toolbar { margin-bottom: 8px; }
       .legend-bar { margin-bottom: 8px; }
-      #chart-container { height: 180px; }
-      .precip-bar-wrap { height: 52px; }
-      .dashboard-card { min-height: 126px; }
+      #chart-container { height: 200px; }
+      .precip-bar-wrap { height: 44px; }
+      .dashboard-card { min-height: 112px; }
     }
   </style>
 </head>
@@ -552,21 +678,35 @@
         </label>
       </div>
     </div>
-    <div id="legend-bar" class="legend-bar">
-      <span><span class="dot dot-temp"></span> Temperatura</span>
-      <span><span class="dot dot-dew"></span> Punto de rocío</span>
-      <span><span class="dot dot-hum"></span> Humedad relativa</span>
-    </div>
-    <div class="chart-block">
-      <div id="loading-overlay" class="loading-overlay" aria-live="polite" aria-busy="false">
-        <div class="loading-pill">
-          <span class="loading-spinner" aria-hidden="true"></span>
-          <span>Cargando datos...</span>
-        </div>
+    <section class="dash-section" aria-labelledby="sec-forecast">
+      <div class="section-head">
+        <h2 id="sec-forecast" class="section-title">Pronóstico por día</h2>
+        <p class="section-sub">Condición e iconos por jornada · deslizá horizontalmente si hay muchos días</p>
       </div>
-      <div id="weather-row" class="weather-row" aria-label="Clima por día" hidden></div>
-      <div id="chart-container"><canvas id="chart"></canvas></div>
-    </div>
+      <div class="forecast-strip">
+        <div id="weather-row" class="weather-row" aria-label="Clima por día" hidden></div>
+      </div>
+    </section>
+    <section class="dash-section" aria-labelledby="sec-temp">
+      <div class="section-head">
+        <h2 id="sec-temp" class="section-title">Temperatura y humedad</h2>
+        <p class="section-sub">Curvas de máx/mín y humedad relativa (activá series en la leyenda)</p>
+      </div>
+      <div id="legend-bar" class="legend-bar">
+        <span><span class="dot dot-temp"></span> Temperatura</span>
+        <span><span class="dot dot-dew"></span> Punto de rocío</span>
+        <span><span class="dot dot-hum"></span> Humedad relativa</span>
+      </div>
+      <div class="chart-block">
+        <div id="loading-overlay" class="loading-overlay" aria-live="polite" aria-busy="false">
+          <div class="loading-pill">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span>Cargando datos...</span>
+          </div>
+        </div>
+        <div id="chart-container"><canvas id="chart"></canvas></div>
+      </div>
+    </section>
     <div class="extra-dashboards">
       <section class="dashboard-card" aria-label="Dashboard de precipitación">
         <div id="loading-overlay-precip" class="loading-overlay" aria-live="polite" aria-busy="false">
@@ -575,7 +715,10 @@
             <span>Cargando datos...</span>
           </div>
         </div>
-        <h2 class="dashboard-title">Precipitación</h2>
+        <div class="section-head">
+          <h2 class="dashboard-title">Precipitación</h2>
+          <p class="section-sub">Probabilidad estimada y mm por día</p>
+        </div>
         <div id="precip-grid" class="precip-grid" hidden></div>
       </section>
       <section class="dashboard-card" aria-label="Dashboard de viento">
@@ -585,7 +728,10 @@
             <span>Cargando datos...</span>
           </div>
         </div>
-        <h2 class="dashboard-title">Viento</h2>
+        <div class="section-head">
+          <h2 class="dashboard-title">Viento</h2>
+          <p class="section-sub">Dirección media y velocidad (flecha = de donde sopla)</p>
+        </div>
         <div id="wind-grid" class="wind-grid" hidden></div>
       </section>
     </div>
@@ -1090,6 +1236,7 @@
     row.hidden = false;
     row.style.setProperty('--days', String(dates.length));
     row.classList.toggle('many-days', dates.length >= 12);
+    const todayIso = getTodayIsoInTimeZone(TZ);
     const windSpeeds = windSpeedSeries || [];
     const precip = (precipSeries || []).slice(0, dates.length);
     const snow = (snowSeries || []).slice(0, dates.length);
@@ -1105,7 +1252,8 @@
       const label = useWindIcon ? (windStrong ? WIND_STRONG_LABEL : WIND_LABEL) : info.label;
       const compactLabel = useWindIcon ? (windStrong ? 'Viento fuerte' : WIND_LABEL) : compactWeatherLabel(info.label);
       const icon = useWindIcon ? WIND_EMOJI : info.icon;
-      return `<div class="weather-day" title="${label}"><span class="emoji" aria-label="${label}" role="img">${icon}</span><span class="weather-desc" aria-live="polite">${compactLabel}</span><span class="date">${formatShortDay(date)}</span></div>`;
+      const todayClass = date === todayIso ? ' is-today' : '';
+      return `<div class="weather-day${todayClass}" title="${label}"><span class="emoji" aria-label="${label}" role="img">${icon}</span><span class="weather-desc" aria-live="polite">${compactLabel}</span><span class="date">${formatShortDay(date)}</span></div>`;
     }).join('');
   }
   function renderPrecipDashboard(dates, precipSeries, snowSeries, precipProbSeries) {
@@ -1120,6 +1268,7 @@
     const safeSnow = (snowSeries || []).slice(0, dates.length).map(v => Number.isFinite(v) ? Math.max(0, v) : 0);
     const safeProb = (precipProbSeries || []).slice(0, dates.length).map(v => (v != null && Number.isFinite(v) && v >= 0 && v <= 100) ? Math.round(v) : null);
     const maxPrecip = Math.max(1, ...safePrecip);
+    const todayIso = getTodayIsoInTimeZone(TZ);
     grid.hidden = false;
     grid.style.setProperty('--days', String(dates.length));
     grid.innerHTML = dates.map((iso, i) => {
@@ -1131,16 +1280,20 @@
       const icon = getPrecipTypeIcon(precip, snow);
       const isSnowOrMixed = icon.includes('❄️');
       const barClass = isSnowOrMixed ? 'precip-bar precip-bar-snow' : 'precip-bar';
-      const probClass = isSnowOrMixed ? 'precip-bar-prob precip-bar-prob-snow' : 'precip-bar-prob';
       const label = icon.includes('❄️') ? 'Nieve' : icon.includes('💧') ? 'Lluvia' : 'Sin precip.';
       const barHtml = hasPrecip ? `<span class="${barClass}" style="height:${barHeight}%"></span>` : '';
-      const probHtml = prob != null ? `<span class="${probClass}" aria-label="Probabilidad ${prob}%">${prob}%</span>` : '';
-      return `<div class="precip-item" title="${label}: ${precip.toFixed(1)} mm${prob != null ? ` · ${prob}% prob.` : ''}">
+      const probTag = prob != null
+        ? `<span class="precip-prob-tag" aria-label="Probabilidad ${prob}%">${prob}%</span>`
+        : '<span class="precip-prob-tag precip-empty" aria-hidden="true">—</span>';
+      const todayClass = iso === todayIso ? ' is-today' : '';
+      return `<div class="precip-item${todayClass}" title="${label}: ${precip.toFixed(1)} mm${prob != null ? ` · ${prob}% prob.` : ''}">
         <div class="precip-bar-wrap">
           ${barHtml}
-          ${probHtml}
         </div>
-        <span class="precip-value">${precip.toFixed(1)} mm</span>
+        <div class="precip-meta">
+          ${probTag}
+          <span class="precip-value">${precip.toFixed(1)} mm</span>
+        </div>
         <span class="precip-type" aria-label="${label}">${icon || '-'}</span>
         <span class="precip-day date">${formatShortDay(iso)}</span>
       </div>`;
@@ -1156,6 +1309,7 @@
     }
     const safeSpeed = (windSpeedSeries || []).slice(0, dates.length).map(v => Number.isFinite(v) ? v : null);
     const safeDir = (windDirSeries || []).slice(0, dates.length).map(v => Number.isFinite(v) ? ((v % 360) + 360) % 360 : null);
+    const todayIso = getTodayIsoInTimeZone(TZ);
     grid.hidden = false;
     grid.style.setProperty('--days', String(dates.length));
     grid.innerHTML = dates.map((iso, i) => {
@@ -1166,7 +1320,8 @@
       const speedText = Number.isFinite(speed) ? `${speed.toFixed(1)} km/h` : '--';
       const speedColor = getWindSpeedColor(speed);
       const dirTooltip = toCompassTooltip(dirLabel);
-      return `<div class="wind-item" title="Viento ${speedText} ${dirLabel}">
+      const todayClass = iso === todayIso ? ' is-today' : '';
+      return `<div class="wind-item${todayClass}" title="Viento ${speedText} ${dirLabel}">
         <span class="wind-compass" style="transform: rotate(${rotation}deg); color: ${speedColor}" aria-hidden="true">↑</span>
         <span class="wind-speed" style="color:${speedColor}">${speedText}</span>
         <span class="wind-dir date" title="${dirTooltip}">${dirLabel}</span>
@@ -1288,10 +1443,13 @@
         if (!meta || meta.hidden || !meta.data || meta.data.length < 2) return;
         const data = dataset.data || [];
         const getColor = dataset.seriesKey === 'max' ? temperatureColorMax : temperatureColorMin;
+        const isMin = dataset.seriesKey === 'min';
         ctx.save();
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        if (isMin) ctx.setLineDash([6, 5]);
+        else ctx.setLineDash([]);
         for (let i = 0; i < meta.data.length - 1; i++) {
           const p0 = meta.data[i];
           const p1 = meta.data[i + 1];
@@ -1304,6 +1462,7 @@
           ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
         }
+        ctx.setLineDash([]);
         ctx.restore();
       });
     }
@@ -1320,7 +1479,7 @@
       const top = chart.chartArea.top;
       const bottom = chart.chartArea.bottom;
       ctx.save();
-      ctx.strokeStyle = isLightMode() ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.1)';
+      ctx.strokeStyle = isLightMode() ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.06)';
       ctx.lineWidth = 1;
       for (let i = 0; i < labels.length; i++) {
         const x = xAxis.getPixelForValue(i);
@@ -1452,12 +1611,12 @@
     destroyChartIfExists();
     const canvas = document.getElementById('chart');
     const ctx = canvas.getContext('2d');
-    const gridColor = isLightMode() ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.08)';
-    const tickColor = isLightMode() ? '#475569' : '#b0b0b0';
+    const gridColor = isLightMode() ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.06)';
+    const tickColor = isLightMode() ? '#475569' : '#cbd5e1';
     const scales = {
       x: {
         display: true,
-        grid: { color: gridColor },
+        grid: { display: false, drawOnChartArea: false },
         ticks: {
           maxTicksLimit: 20,
           maxRotation: 35,
@@ -1507,8 +1666,11 @@
             pointBackgroundColor: typeof d.color === 'function' ? d.color : d.color,
             pointBorderColor: typeof d.color === 'function' ? d.color : d.color,
             borderWidth: isTempLine ? 0 : 2,
-            pointRadius: isTempLine ? (ctx) => (isBoldPoint(ctx.dataIndex) ? 5 : 2) : 2,
-            pointHoverRadius: 5,
+            pointStyle: isTempLine
+              ? (ctx) => (ctx.dataset.seriesKey === 'min' ? 'rectRot' : 'circle')
+              : 'circle',
+            pointRadius: isTempLine ? (ctx) => (isBoldPoint(ctx.dataIndex) ? 5 : 2.5) : 2,
+            pointHoverRadius: 6,
             tension: 0.3,
             yAxisID: d.yAxisID || 'y',
             dataLabels: d.dataLabels,
