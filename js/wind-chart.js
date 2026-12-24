@@ -4,6 +4,13 @@ import { WIND_LEVELS, windLevel, compassLabel } from './weather.js';
 import { shortDay, longDay } from './format.js';
 import { htmlTooltip } from './chart-tooltip.js';
 
+// Preloaded so the canvas can draw it; until it loads (or if it is missing)
+// the arrows fall back to a vector shape.
+const windArrowImage = new Image();
+windArrowImage.addEventListener('load', () => { if (chart) chart.update('none'); });
+windArrowImage.src = 'assets/ui/wind-arrow.png';
+const ARROW_IMAGE_PX = 20;
+
 const STRONG_LINE_KMH = 39;
 const VERY_STRONG_LINE_KMH = 50;
 const ARROW_BAND_PX = 34;
@@ -30,6 +37,11 @@ function drawArrow(ctx, x, y, towardsDeg, color) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate((towardsDeg * Math.PI) / 180);
+  if (windArrowImage.complete && windArrowImage.naturalWidth > 0) {
+    ctx.drawImage(windArrowImage, -ARROW_IMAGE_PX / 2, -ARROW_IMAGE_PX / 2, ARROW_IMAGE_PX, ARROW_IMAGE_PX);
+    ctx.restore();
+    return;
+  }
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.lineWidth = 2;
@@ -98,7 +110,7 @@ export function renderWindLegend() {
     const next = WIND_LEVELS[i + 1];
     const range = next ? `${level.min}–${next.min - 1}` : `${level.min}+`;
     return `<span class="wind-key"><span class="wind-swatch" style="background:${level.color}"></span>${level.label} <small>${range} km/h</small></span>`;
-  }).join('') + '<span class="wind-key wind-key-note">➤ hacia dónde sopla · ● ráfaga máx.</span>';
+  }).join('') + '<span class="wind-key wind-key-note"><img class="legend-arrow" src="assets/ui/wind-arrow.png" alt="" width="128" height="128"> hacia dónde sopla · ● ráfaga máx.</span>';
 }
 
 export function renderWindChart(daily) {
@@ -158,7 +170,7 @@ export function renderWindChart(daily) {
           const notes = [];
           if (Number.isFinite(day.windDirDeg)) {
             const towards = Math.round(day.windDirDeg + 180);
-            notes.push(`<span class="chart-tooltip-arrow" style="transform:rotate(${towards}deg)">↑</span> Del ${compassLabel(day.windDirDeg)} (${Math.round(day.windDirDeg)}°)`);
+            notes.push(`<img class="chart-tooltip-arrow" src="assets/ui/wind-arrow.png" alt="" width="128" height="128" style="transform:rotate(${towards}deg)"> Del ${compassLabel(day.windDirDeg)} (${Math.round(day.windDirDeg)}°)`);
           }
           if (Number.isFinite(day.windPeakHour)) {
             notes.push(`Pico hacia las ${String(day.windPeakHour).padStart(2, '0')}h`);

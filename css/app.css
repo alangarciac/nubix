@@ -149,7 +149,10 @@ button { cursor: pointer; }
 .range-bar { position: relative; height: 8px; border-radius: var(--radius-pill); background: var(--surface-raised); }
 .range-fill { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--rain), var(--warn), var(--blush)); }
 .day-meta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: 13px; color: var(--text-soft); }
-.day-meta > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.day-meta > span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.heading-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: var(--space-2); vertical-align: middle; font-size: 22px; line-height: 1; }
+.inline-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; font-size: 14px; line-height: 1; }
+.legend-arrow { width: 16px; height: 16px; vertical-align: -3px; }
 .chip-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 16px; line-height: 1; }
 .chip-icon .wx-icon { filter: none; }
 .chip-rain { color: var(--rain); }
@@ -158,8 +161,15 @@ button { cursor: pointer; }
 /* Charts */
 .charts summary { list-style: none; cursor: pointer; min-height: var(--tap-size); display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: 20px; }
 .charts summary::-webkit-details-marker { display: none; }
-.charts summary::after { content: "＋"; color: var(--sage); }
-.charts[open] summary::after { content: "－"; }
+.charts summary::after {
+  content: ""; width: 26px; height: 26px; flex: none;
+  background: url(../assets/ui/chevron-down.png) center / contain no-repeat;
+  transition: transform 0.25s ease;
+}
+.charts[open] summary::after { transform: rotate(180deg); }
+/* The chevron's deep green outline sinks into the dark background: lift it a bit. */
+:root[data-theme="dark"] .charts summary::after { filter: brightness(1.5) saturate(1.1); }
+@media (prefers-reduced-motion: reduce) { .charts summary::after { transition: none; } }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
 .legend button { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-raised); font-size: 13px; }
 .legend button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
@@ -182,7 +192,7 @@ button { cursor: pointer; }
 .chart-tooltip-value { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
 .chart-tooltip-note { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: 12px; color: var(--text-soft); }
 .chart-tooltip-note + .chart-tooltip-note { margin-top: 0; padding-top: 2px; border-top: 0; }
-.chart-tooltip-arrow { display: inline-block; font-weight: 700; color: var(--sage); }
+.chart-tooltip-arrow { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
 
 /* Wind */
 .wind-summary { margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); font-size: 15px; }
@@ -199,6 +209,8 @@ button { cursor: pointer; }
 .day.wind-strong::before { background: #f59e42; }
 .day.wind-very::before { background: #e5534b; }
 .chip-wind-strong { color: #f59e42; font-weight: 600; }
+/* Alert chips are long; only on very narrow screens they may wrap instead of overflowing the card. */
+@media (max-width: 340px) { .day-meta > .chip-wind-strong, .day-meta > .chip-wind-very { white-space: normal; } }
 .chip-wind-very { color: #e5534b; font-weight: 600; }
 
 /* States */

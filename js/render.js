@@ -9,8 +9,8 @@ import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './f
 const $ = id => document.getElementById(id);
 
 /** Small UI icon from assets/ui/ with an emoji fallback (both are constants, safe in markup). */
-function uiIcon(name, emoji) {
-  return `<span class="chip-icon"><img class="wx-icon" src="assets/ui/${name}.png" alt="" width="128" height="128" decoding="async" data-emoji="${emoji}"
+function uiIcon(name, emoji, sizeClass = 'chip-icon') {
+  return `<span class="${sizeClass}"><img class="wx-icon" src="assets/ui/${name}.png" alt="" width="128" height="128" decoding="async" data-emoji="${emoji}"
     onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))"></span>`;
 }
 
@@ -96,11 +96,11 @@ export function renderSnow({ current }, hourly, nowMs, totalDays, latitude) {
   }
 
   const headline = summary.isSnowingNow
-    ? '❄️ Está nevando ahora'
-    : `❄️ Nieva ${relativeDay(summary.next.startIso.slice(0, 10), todayKey).toLowerCase()}`;
+    ? 'Está nevando ahora'
+    : `Nieva ${relativeDay(summary.next.startIso.slice(0, 10), todayKey).toLowerCase()}`;
   const windows = summary.windows.slice(0, 4);
   $('snow').innerHTML = `
-    <p class="snow-headline">${headline}</p>
+    <p class="snow-headline">${uiIcon('snowflake', '❄️', 'heading-icon')}${headline}</p>
     <p class="hero-feels">Acumulado previsto: ${summary.estimated ? '~' : ''}${amount(summary.totalCm, 'cm')}</p>
     <ul class="snow-list">
       ${windows.map(w => `<li><span>${windowLabel(w, todayKey)}</span><strong>${w.estimated ? '~' : ''}${amount(w.totalCm, 'cm')}</strong></li>`).join('')}
@@ -135,13 +135,13 @@ export function renderDaily({ daily, current }) {
     const left = ((day.minC - lowest) / span) * 100;
     const width = Math.max(6, ((day.maxC - day.minC) / span) * 100);
     const chips = [];
-    if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">❄️ ${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
+    if (day.snowCm >= 0.2) chips.push(`<span class="chip-snow">${uiIcon('snowflake', '❄️')}${day.snowEstimated ? '~' : ''}${amount(day.snowCm, 'cm')}</span>`);
     if (day.precipMm >= 0.2 && !(day.snowCm >= 0.2)) chips.push(`<span class="chip-rain">${uiIcon('drop', '💧')}${amount(day.precipMm, 'mm')}</span>`);
     chips.push(`<span>${uiIcon('wind', '💨')}${windText(day.windAvgKmh, day.windDirDeg)}</span>`);
     const level = windLevel(day.windMaxKmh);
     if (level.key === 'strong' || level.key === 'veryStrong') {
       const css = level.key === 'veryStrong' ? 'very' : 'strong';
-      chips.push(`<span class="chip-wind-${css}">⚠ Viento ${level.label.toLowerCase()} · hasta ${day.windMaxKmh} km/h</span>`);
+      chips.push(`<span class="chip-wind-${css}">${uiIcon('alert', '⚠️')}Viento ${level.label.toLowerCase()} · hasta ${day.windMaxKmh} km/h</span>`);
     }
     if (Number.isFinite(day.gustMaxKmh) && day.gustMaxKmh >= 50) chips.push(`<span>Ráfagas ${day.gustMaxKmh} km/h</span>`);
     const dayLevel = windLevel(day.windMaxKmh).key;
@@ -172,7 +172,7 @@ export function renderWindSummary({ daily, current }) {
   const gust = Number.isFinite(windiest.gustMaxKmh) ? ` (ráfagas de hasta ${windiest.gustMaxKmh} km/h)` : '';
   const headline = `Día más ventoso: <strong>${day}</strong>${peak}, ${windiest.windMaxKmh} km/h${gust}.`;
   const alert = strongDays.length
-    ? ` ⚠ ${strongDays.length === 1 ? '1 día' : `${strongDays.length} días`} con viento fuerte o más.`
+    ? ` ${uiIcon('alert', '⚠️', 'inline-icon')}${strongDays.length === 1 ? '1 día' : `${strongDays.length} días`} con viento fuerte o más.`
     : ' No se esperan días de viento fuerte.';
   if (level.key === 'veryStrong') el.classList.add('is-very');
   else if (level.key === 'strong') el.classList.add('is-strong');
