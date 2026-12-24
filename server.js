@@ -29,6 +29,23 @@ app.get('/api/windguru', async (req, res) => {
   }
 });
 
+app.get('/api/forecast', async (req, res) => {
+  const spotId = String(req.query.spotId || '').trim();
+  const tz = String(req.query.tz || '-3').trim();
+
+  if (!spotId) {
+    res.status(400).send('Missing required query parameter: spotId');
+    return;
+  }
+
+  try {
+    const hourly = await windguru.getHourlyForecast(spotId, tz);
+    res.json({ source: 'windguru', spotId, tz, hourly });
+  } catch (err) {
+    res.status(502).send(err.message || 'Failed to fetch Windguru data');
+  }
+});
+
 app.use(express.static(__dirname));
 
 app.get('*', (_req, res) => {

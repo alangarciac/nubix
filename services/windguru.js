@@ -233,7 +233,7 @@ function toSyntheticWindguruText(projectedDays, dailyAggregates) {
   return lines.join('\n');
 }
 
-async function fetchAndProcessWindguru(spotId, tz) {
+async function fetchWindguruText(spotId, tz) {
   const params = new URLSearchParams({
     s: spotId,
     m: WINDGURU_MODEL_MIXED,
@@ -250,9 +250,16 @@ async function fetchAndProcessWindguru(spotId, tz) {
   let text = await res.text();
   const preMatch = text.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
   if (preMatch) text = preMatch[1];
+  return text;
+}
 
-  const timeZone = tz === '-3' ? TZ_ARGENTINA : 'UTC';
-  const projectedDays = getProjectedDays(timeZone, DEFAULT_DAYS);
+function resolveTimeZone(tz) {
+  return tz === '-3' ? TZ_ARGENTINA : 'UTC';
+}
+
+async function fetchAndProcessWindguru(spotId, tz) {
+  const text = await fetchWindguruText(spotId, tz);
+  const projectedDays = getProjectedDays(resolveTimeZone(tz), DEFAULT_DAYS);
   const hourlyByKey = parseWindguruRaw(text);
   if (hourlyByKey.size === 0) throw new Error('No se pudo interpretar la respuesta de Windguru');
 
@@ -260,12 +267,69 @@ async function fetchAndProcessWindguru(spotId, tz) {
   return toSyntheticWindguruText(projectedDays, dailyAggregates);
 }
 
+function average(values) {
+  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
+function round1(value) {
+  return value == null ? null : Math.round(value * 10) / 10;
+}
+
+// "-3" -> "-03:00"; the Windguru text is already expressed in that offset.
+function formatUtcOffset(tz) {
+  const hours = Number(tz);
+  if (!Number.isFinite(hours)) return 'Z';
+  const sign = hours < 0 ? '-' : '+';
+  return `${sign}${String(Math.abs(Math.trunc(hours))).padStart(2, '0')}:00`;
+}
+
 /**
- * Obtiene el pronóstico en texto (formato Windguru sintético). Usa caché 10 min por (spotId, tz).
- * @param {string} spotId - ID del spot Windguru
- * @param {string} tz - Zona horaria (ej. '-3')
- * @returns {Promise<string>}
+ * One entry per forecast step (hourly for the first days, 3-hourly later).
+ * precipMm covers the step (APCP1 = 1h, APCP = 3h) and stepHours says which.
  */
+function toHourlyEntries(hourlyByKey, projectedDays, tz) {
+  const dayToDate = new Map();
+  projectedDays.forEach(({ day, month, year }) => {
+    if (!dayToDate.has(day)) dayToDate.set(day, { month, year });
+  });
+  const offset = formatUtcOffset(tz);
+  const entries = [];
+
+  for (const [key, row] of hourlyByKey) {
+    const [dayText, hourText] = key.split('-');
+    const date = dayToDate.get(Number(dayText));
+    if (!date) continue;
+
+    const pad = n => String(n).padStart(2, '0');
+    const cloud = (row.lcld.length || row.mcld.length || row.hcld.length)
+      ? combinedCloudPct(average(row.lcld), average(row.mcld), average(row.hcld))
+      : null;
+    const hasHourlyPrecip = row.apcp1.length > 0;
+    const precip = hasHourlyPrecip ? average(row.apcp1) : average(row.apcp);
+
+    entries.push({
+      iso: `${date.year}-${pad(date.month)}-${pad(Number(dayText))}T${hourText}:00${offset}`,
+      tempC: round1(average(row.tmp)),
+      rh: round1(average(row.rh)),
+      cloudPct: round1(cloud),
+      precipMm: precip == null ? 0 : Math.max(0, round1(precip)),
+      stepHours: hasHourlyPrecip || row.apcp.length === 0 ? 1 : 3,
+      windKmh: round1(average(row.wsp)),
+      gustKmh: round1(average(row.gust)),
+      windDirDeg: row.wdir.length ? Math.round(average(row.wdir)) : null
+    });
+  }
+  return entries;
+}
+
+async function fetchHourlyWindguru(spotId, tz) {
+  const text = await fetchWindguruText(spotId, tz);
+  const projectedDays = getProjectedDays(resolveTimeZone(tz), DEFAULT_DAYS);
+  const hourlyByKey = parseWindguruRaw(text);
+  if (hourlyByKey.size === 0) throw new Error('No se pudo interpretar la respuesta de Windguru');
+  return toHourlyEntries(hourlyByKey, projectedDays, tz);
+}
+
 async function getForecastText(spotId, tz) {
   const key = `windguru:${spotId}:mixed:${tz}`;
   const cached = getCached(key);
@@ -275,8 +339,19 @@ async function getForecastText(spotId, tz) {
   return text;
 }
 
+async function getHourlyForecast(spotId, tz) {
+  const key = `windguru:${spotId}:hourly:${tz}`;
+  const cached = getCached(key);
+  if (cached) return cached;
+  const entries = await fetchHourlyWindguru(spotId, tz);
+  setCached(key, entries);
+  return entries;
+}
+
 module.exports = {
   getForecastText,
+  getHourlyForecast,
+  toHourlyEntries,
   getProjectedDays,
   toKmh,
   parseWindDirection,
