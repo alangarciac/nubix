@@ -72,4 +72,4 @@ Deployed on [Render](https://render.com) as a Web Service from `main`.
 | Start command | `npm start` |
 | Health check path | `/health` |
 
-<p align="center"><img src="assets/brand/mascot.png" alt="Nubix" width="320"></p>
+<p align="center"><img src="assets/brand/mascot.gif" alt="Nubix" width="240"></p>

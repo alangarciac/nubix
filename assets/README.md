@@ -18,7 +18,7 @@ assets/
 |---------|-----|
 | `logo-on-dark.png` | Logo claro: header en modo oscuro y encabezado del README. |
 | `logo-on-light.png` | Logo gris: header en modo claro. |
-| `mascot.png` | Nube sonriente sola (pie del README). |
+| `mascot.gif` | Nube sonriente animada (pie del README). |
 | `favicon-32.png`, `favicon-16.png` | Iconos de la pestaña del navegador. |
 
 ## ui/ , outfits/ y weather/
