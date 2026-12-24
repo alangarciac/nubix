@@ -8,6 +8,15 @@ import { relativeDay, shortDay, hourLabel, degrees, windText, amount } from './f
 
 const $ = id => document.getElementById(id);
 
+/**
+ * Weather icon from assets/weather/ with the emoji as a fallback when the file
+ * is missing. The emoji and icon name are constants from weather.js, so they are safe in markup.
+ */
+function weatherIcon(conditions) {
+  return `<img class="wx-icon" src="assets/weather/${conditions.icon}.png" alt="" width="320" height="320" decoding="async" data-emoji="${conditions.emoji}"
+    onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.emoji}))">`;
+}
+
 function stat(label, value) {
   return `<div class="stat"><span class="stat-label">${label}</span><span class="stat-value">${value}</span></div>`;
 }
@@ -21,7 +30,7 @@ export function renderHero({ current, currentConditions }) {
       <div class="hero-condition">${currentConditions.label}</div>
       ${feelsDiffers ? `<div class="hero-feels">Sensación térmica ${degrees(current.feelsC)}</div>` : ''}
     </div>
-    <div class="hero-emoji" role="img" aria-label="${currentConditions.label}">${currentConditions.emoji}</div>
+    <div class="hero-emoji" role="img" aria-label="${currentConditions.label}">${weatherIcon(currentConditions)}</div>
     <div class="stats">
       ${stat('Viento', windText(current.windKmh, current.windDirDeg))}
       ${stat('Ráfagas', Number.isFinite(current.gustKmh) ? `${Math.round(current.gustKmh)} km/h` : '--')}
@@ -103,7 +112,7 @@ export function renderHourly({ upcoming, current }) {
     const isNow = entry.ts === current.ts;
     return `<div class="hour${isNow ? ' is-now' : ''}">
       <span class="hour-time">${isNow ? 'Ahora' : hourLabel(entry.localHour)}</span>
-      <span class="hour-emoji" role="img" aria-label="${conditions.label}">${conditions.emoji}</span>
+      <span class="hour-emoji" role="img" aria-label="${conditions.label}">${weatherIcon(conditions)}</span>
       <span class="hour-temp">${degrees(entry.tempC)}</span>
       <span class="hour-precip${snowing ? ' is-snow' : ''}">${precipText}</span>
     </div>`;
@@ -133,7 +142,7 @@ export function renderDaily({ daily, current }) {
     const windClass = dayLevel === 'veryStrong' ? ' wind-very' : dayLevel === 'strong' ? ' wind-strong' : '';
     return `<li class="day${day.dateKey === current.dateKey ? ' is-today' : ''}${windClass}">
       <span class="day-name">${relativeDay(day.dateKey, current.dateKey)}${day.dateKey === current.dateKey || relativeDay(day.dateKey, current.dateKey) === 'Mañana' ? `<small>${shortDay(day.dateKey)}</small>` : ''}</span>
-      <span class="day-emoji" role="img" aria-label="${day.conditions.label}">${day.conditions.emoji}</span>
+      <span class="day-emoji" role="img" aria-label="${day.conditions.label}">${weatherIcon(day.conditions)}</span>
       <div class="range">
         <span class="min">${degrees(day.minC)}</span>
         <div class="range-bar"><span class="range-fill" style="left:${left}%;width:${Math.min(width, 100 - left)}%"></span></div>

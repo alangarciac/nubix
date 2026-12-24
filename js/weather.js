@@ -3,17 +3,23 @@
 export const STRONG_WIND_KMH = 50;
 export const MODERATE_WIND_KMH = 38;
 
+// `icon` / `nightIcon` are file names in assets/weather/ (without .png); the
+// emoji is only a fallback for when an image is missing.
 const CONDITIONS = {
-  clear: { emoji: '☀️', nightEmoji: '🌙', label: 'Despejado' },
-  partly: { emoji: '🌤️', nightEmoji: '☁️', label: 'Parcialmente nublado' },
-  cloudy: { emoji: '☁️', nightEmoji: '☁️', label: 'Nublado' },
-  drizzle: { emoji: '🌦️', nightEmoji: '🌧️', label: 'Llovizna' },
-  rain: { emoji: '🌧️', nightEmoji: '🌧️', label: 'Lluvia' },
-  heavyRain: { emoji: '🌧️', nightEmoji: '🌧️', label: 'Lluvia intensa' },
-  snow: { emoji: '❄️', nightEmoji: '❄️', label: 'Nieve' },
-  heavySnow: { emoji: '❄️', nightEmoji: '❄️', label: 'Nevada intensa' },
-  windy: { emoji: '💨', nightEmoji: '💨', label: 'Viento fuerte' }
+  clear: { icon: 'clear', nightIcon: 'clear-night', emoji: '☀️', nightEmoji: '🌙', label: 'Despejado' },
+  partly: { icon: 'partly', nightIcon: 'partly-night', emoji: '🌤️', nightEmoji: '☁️', label: 'Parcialmente nublado' },
+  cloudy: { icon: 'cloudy', nightIcon: 'cloudy', emoji: '☁️', nightEmoji: '☁️', label: 'Nublado' },
+  drizzle: { icon: 'drizzle', nightIcon: 'drizzle', emoji: '🌦️', nightEmoji: '🌧️', label: 'Llovizna' },
+  rain: { icon: 'rain', nightIcon: 'rain', emoji: '🌧️', nightEmoji: '🌧️', label: 'Lluvia' },
+  heavyRain: { icon: 'heavy-rain', nightIcon: 'heavy-rain', emoji: '🌧️', nightEmoji: '🌧️', label: 'Lluvia intensa' },
+  snow: { icon: 'snow', nightIcon: 'snow', emoji: '❄️', nightEmoji: '❄️', label: 'Nieve' },
+  heavySnow: { icon: 'heavy-snow', nightIcon: 'heavy-snow', emoji: '❄️', nightEmoji: '❄️', label: 'Nevada intensa' },
+  windy: { icon: 'windy', nightIcon: 'windy', emoji: '💨', nightEmoji: '💨', label: 'Viento fuerte' }
 };
+
+export const WEATHER_ICON_KEYS = [...new Set(
+  Object.values(CONDITIONS).flatMap(info => [info.icon, info.nightIcon])
+)];
 
 /**
  * @param {{cloudPct:number, precipRate:number, snowCm:number, windKmh:number, isDay:boolean}} x
@@ -31,7 +37,12 @@ export function classifyConditions({ cloudPct, precipRate = 0, snowCm = 0, windK
   else key = 'clear';
 
   const info = CONDITIONS[key];
-  return { key, label: info.label, emoji: isDay ? info.emoji : info.nightEmoji };
+  return {
+    key,
+    label: info.label,
+    emoji: isDay ? info.emoji : info.nightEmoji,
+    icon: isDay ? info.icon : info.nightIcon
+  };
 }
 
 export function weatherEmoji(key, isDay = true) {

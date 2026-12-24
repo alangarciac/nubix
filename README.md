@@ -1,4 +1,4 @@
-<p align="left"><img src="assets/1.png" alt="Nubix" width="320"></p>
+<p align="left"><img src="assets/brand/logo-on-dark.png" alt="Nubix" width="320"></p>
 
 #
 
@@ -10,7 +10,7 @@ Dashboard meteorológico ligero para consultar pronósticos de 7 o 14 días. Pen
 - **Buscador de ciudades:** escribí cualquier ciudad del mundo (con sugerencias, Argentina primero) y se muestra su pronóstico. Debajo hay accesos rápidos: tu ubicación, La Plata, Bariloche, Ingeniero Jacobacci y tus últimas 5 búsquedas.
 - **Ubicación automática:** al entrar pide tu ubicación. Si negás el permiso se muestra La Plata.
 - **Fuentes con respaldo:** se usa Windguru si hay un spot a 30 km o menos; si no, Open-Meteo. Si una fuente falla, se prueba la siguiente (Windguru → Open-Meteo → MET Norway) y la página avisa cuál se usó.
-- **Ahora:** temperatura, sensación térmica, condición, viento, ráfagas, humedad y precipitación.
+- **Ahora:** temperatura, sensación térmica, condición con su icono, viento, ráfagas, humedad y precipitación. Los iconos del clima (`assets/weather/`) también se usan en las próximas horas y en la lista de días; si falta alguno, un emoji.
 - **Qué ponerse:** sugerencia de atuendo según sensación térmica, viento, lluvia o nieve y lo que se espera el resto del día. Usa los iconos de `assets/outfits/` y, si falta alguno, un emoji.
 - **Nieve:** avisa si va a nevar, cuándo (día y franja horaria) y cuánto. Con Windguru es una estimación (lluvia con temperaturas cercanas a 0 °C); con Open-Meteo es el dato directo.
 - **Próximas horas:** tira horizontal de las próximas 36 horas.
@@ -126,8 +126,10 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 
 ```
 .
-├── assets/           # Logo, imágenes y favicon
-│   └── outfits/      # Iconos de atuendos (<clave>.png, 256px) + originales en nubix-outfits/
+├── assets/           # Ver assets/README.md
+│   ├── brand/        # Logos, mascota y favicons
+│   ├── outfits/      # Iconos de atuendos (<clave>.png)
+│   └── weather/      # Iconos del clima (<clave>.png)
 ├── css/              # Tokens (paleta del logo) y estilos
 ├── js/               # Frontend (módulos ES)
 │   ├── main.js       # Estado y orquestación
@@ -142,7 +144,7 @@ Si cambiás las columnas del texto generado, actualizá también el parser de `i
 │   └── render.js, chart.js, format.js, weather.js, geolocation.js
 ├── scripts/
 │   ├── windguru-spot.js      # Alta de spots de Windguru
-│   └── optimize-outfits.py   # Optimiza y equilibra los iconos de atuendos (uv run)
+│   └── optimize-icons.py     # Optimiza y equilibra iconos de atuendos y clima (uv run)
 ├── services/
 │   ├── windguru.js   # Fetch, parseo, agregación y caché de Windguru
 │   └── metno.js      # Proxy y caché de MET Norway
@@ -177,4 +179,4 @@ Cubren el servicio de Windguru (conversión de viento, parseo, agregación por d
 | No se ven los cambios | Hacé una recarga forzada en el navegador (Cmd+Shift+R / Ctrl+F5). |
 
 
-<p align="center"><img src="assets/2.png" alt="Nubix" width="320"></p>
+<p align="center"><img src="assets/brand/mascot.png" alt="Nubix" width="320"></p>

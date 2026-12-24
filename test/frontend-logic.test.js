@@ -301,10 +301,44 @@ describe('forecast (integración del modelo)', () => {
   });
 });
 
+describe('weather images', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', 'assets', 'weather');
+
+  it('cada condición apunta a una imagen que existe en assets/weather', async () => {
+    const { WEATHER_ICON_KEYS } = await load('weather');
+    for (const key of WEATHER_ICON_KEYS) {
+      assert.ok(fs.existsSync(path.join(dir, `${key}.png`)), `falta assets/weather/${key}.png`);
+    }
+  });
+  it('no hay PNG sueltos en assets/weather que ninguna condición use', async () => {
+    const { WEATHER_ICON_KEYS } = await load('weather');
+    for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.png'))) {
+      assert.ok(WEATHER_ICON_KEYS.includes(file.replace(/\.png$/, '')), `${file} no se usa`);
+    }
+  });
+  it('classifyConditions elige el icono de noche cuando corresponde', async () => {
+    const { classifyConditions } = await load('weather');
+    const base = { cloudPct: 0, precipRate: 0, snowCm: 0, windKmh: 0 };
+    assert.strictEqual(classifyConditions({ ...base, isDay: true }).icon, 'clear');
+    assert.strictEqual(classifyConditions({ ...base, isDay: false }).icon, 'clear-night');
+    assert.strictEqual(classifyConditions({ ...base, cloudPct: 60, isDay: false }).icon, 'partly-night');
+    assert.strictEqual(classifyConditions({ ...base, precipRate: 5, isDay: false }).icon, 'heavy-rain');
+  });
+});
+
 describe('outfit images', () => {
   const fs = require('node:fs');
   const path = require('node:path');
 
+  it('cada atuendo tiene su imagen en assets/outfits', async () => {
+    const { OUTFIT_ASSETS } = await load('outfit-assets');
+    const dir = path.join(__dirname, '..', 'assets', 'outfits');
+    for (const key of Object.keys(OUTFIT_ASSETS)) {
+      assert.ok(fs.existsSync(path.join(dir, `${key}.png`)), `falta assets/outfits/${key}.png`);
+    }
+  });
   it('todos los PNG de assets/outfits corresponden a una clave conocida (detecta typos en nombres)', async () => {
     const { OUTFIT_ASSETS } = await load('outfit-assets');
     const dir = path.join(__dirname, '..', 'assets', 'outfits');
